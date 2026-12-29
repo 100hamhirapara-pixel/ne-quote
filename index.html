@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#1b7f3b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NE Quote">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Navi Energy | Quote</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="config.js?v=202612291338"></script>
+<script>
+/* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
+   Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
+   Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
+(function(){
+  var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
+  var BUILD='202612291338';
+  window.NE_GH={ build:BUILD, api:!!API };
+  function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
+  function call(fn,args,ok,fail,uo){
+    if(!API){ setTimeout(function(){ fail&&fail(err_('config.js ma RES_API_URL nathi'),uo); },0); return; }
+    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var tm=setTimeout(function(){ if(ctl) ctl.abort(); },330000);
+    fetch(API,{ method:'POST', redirect:'follow', cache:'no-store',
+                headers:{'Content-Type':'text/plain;charset=utf-8'},
+                body:JSON.stringify({ app:'ne-res', fn:fn, args:args, b:BUILD }),
+                signal:ctl?ctl.signal:undefined })
+      .then(function(r){ return r.text(); })
+      .then(function(t){
+        clearTimeout(tm);
+        var j; try{ j=JSON.parse(t); }catch(e){ throw err_('Server no jawab samjayo nahi. Thodi var pachhi fari try karo.'); }
+        if(j && j.ok){ if(ok) ok(j.data,uo); return; }
+        if(fail) fail(err_(String((j&&j.error)||'Server error')),uo);
+      })
+      .catch(function(e){
+        clearTimeout(tm);
+        var m=(e&&e.name==='ScriptError')?e.message:(navigator.onLine===false?'Internet nathi. Connection check karo.':'Server sudhi pahonchayu nahi. Internet check kari fari try karo.');
+        if(fail) fail(err_(m),uo);
+      });
+  }
+  function runner(ok,fail,uo){
+    return new Proxy({},{ get:function(_,k){
+      if(k==='withSuccessHandler') return function(h){ return runner(h,fail,uo); };
+      if(k==='withFailureHandler') return function(h){ return runner(ok,h,uo); };
+      if(k==='withUserObject') return function(o){ return runner(ok,fail,o); };
+      if(typeof k!=='string') return undefined;
+      return function(){ call(k,Array.prototype.slice.call(arguments),ok,fail,uo); };
+    }});
+  }
+  window.google={ script:{ run:runner(null,null,undefined),
+    host:{ close:function(){}, setHeight:function(){}, setWidth:function(){}, editor:{ focus:function(){} } } } };
+  if('serviceWorker' in navigator && location.protocol==='https:'){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('sw.js').then(function(reg){
+        reg.addEventListener('updatefound',function(){
+          var w=reg.installing; if(!w) return;
+          w.addEventListener('statechange',function(){
+            if(w.state==='installed' && navigator.serviceWorker.controller){
+              var b=document.createElement('div');
+              b.textContent='Navu version aavyu - tap karo';
+              b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 80px);z-index:99999;background:#1b7f3b;color:#fff;padding:12px 18px;border-radius:12px;font:600 15px system-ui,Roboto,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer';
+              b.onclick=function(){ location.reload(); };
+              document.body.appendChild(b);
+            }
+          });
+        });
+      }).catch(function(){});
+    });
+  }
+})();
+
+</script>
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+:root{--g:#1b7f3b;--g2:#e8f5ec;--g3:#145f2c;--red:#c0392b;--amb:#b7791f;--tx:#1d2a22;--mu:#6b7a70;--bd:#dfe7e1;--bg:#f6faf7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg);font-size:15px}
+header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header .t{font-weight:700;flex:1;font-size:17px}
+header .u{font-size:12px;opacity:.9;text-align:right}
+main{padding:12px 12px 90px;max-width:820px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--bd);display:flex;z-index:6}
+nav button{flex:1;border:0;background:none;padding:10px 2px 12px;font-size:12px;color:var(--mu)}
+nav button.on{color:var(--g);font-weight:700}
+nav button b{display:block;font-size:20px;line-height:22px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:4px 0 10px} h3{font-size:15px;margin:14px 0 8px;color:var(--g3)}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px 10px;border:1px solid var(--bd);border-radius:9px;font-size:16px;background:#fff;color:var(--tx)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--g2);border-color:var(--g)}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.btn{display:inline-block;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:600;background:var(--g);color:#fff;cursor:pointer}
+.btn.o{background:#fff;color:var(--g);border:1px solid var(--g)}
+.btn.r{background:var(--red)}.btn.s{padding:7px 11px;font-size:13px}
+.btn.w{width:100%}a.btn{text-decoration:none;text-align:center;box-sizing:border-box}.btn:disabled{opacity:.5}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msg{padding:10px 12px;border-radius:9px;margin:8px 0;font-size:14px;white-space:pre-line}
+.msg.e{background:#fdecea;color:var(--red)}.msg.w{background:#fff6e5;color:var(--amb)}.msg.ok{background:var(--g2);color:var(--g3)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px}
+.kpi .v{font-size:22px;font-weight:700;color:var(--g3)}.kpi .l{font-size:12px;color:var(--mu)}
+.list .it{background:#fff;border:1px solid var(--bd);border-radius:11px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+.it .a{display:flex;justify-content:space-between;gap:8px;font-weight:600}.it .b{font-size:13px;color:var(--mu);margin-top:3px}
+.chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#eef1ef;color:var(--mu);font-weight:600}
+.chip.f{background:var(--g);color:#fff}.chip.p{background:#fff1d6;color:var(--amb)}.chip.x{background:#fdecea;color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{color:var(--mu);font-weight:600}td.n,th.n{text-align:right;white-space:nowrap}
+.sum td{font-weight:700}
+.big{font-size:26px;font-weight:800;color:var(--g3)}
+.mu{color:var(--mu);font-size:13px}
+.seg{display:flex;border:1px solid var(--g);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;color:var(--g);padding:10px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--g);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal .box{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+.load{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--g),#7fd39a,var(--g));background-size:200%;animation:ld 1s linear infinite;z-index:30;display:none}
+@keyframes ld{to{background-position:-200% 0}}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}.chk i{font-style:normal;font-weight:800}
+.cqbox{border:2px solid var(--g);border-radius:10px;padding:10px;margin:10px 0;background:var(--g2)}
+.pv{background:#fff;padding:18px;border:1px solid var(--bd);border-radius:8px}
+.pv h1{color:var(--g);font-size:22px;margin:0}.pv .hd{display:flex;justify-content:space-between;border-bottom:3px solid var(--g);padding-bottom:10px;margin-bottom:12px}
+.hide{display:none!important}
+@media print{header,nav,.noprint{display:none!important}main{padding:0;max-width:none}.pv{border:0;padding:0}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="load" id="load"></div>
+<header class="noprint"><div class="t">Navi Energy · Residential</div><div class="u" id="who"></div></header>
+<main id="app"></main>
+<nav id="nav" class="noprint hide"></nav>
+<div id="modal"></div>
+
+<script>
+var S={token:localStorage.getItem('neTok')||'',boot:null,screen:'home',month:new Date().toISOString().slice(0,7),draft:null};
+function $(id){return document.getElementById(id)}
+function esc(v){return v===null||v===undefined?'':String(v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function rs(v){if(v===''||v===null||v===undefined||isNaN(Number(v)))return '-';return '₹'+Math.round(Number(v)).toLocaleString('en-IN')}
+function nf(v){return v===''||v===null||v===undefined?'':Number(v).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function role(){return S.boot?S.boot.user.role:''}
+function rev(v){return '1.'+(Number(v||1)-1)}
+var WRITE=/^api(Save|Create|Add|Set|Decide|Request|Unlock|Reject|QuotePdf|ChallanPdf|FollowUp|Admin(Set|AddRow))(?!Package)/;
+function busy(on){S.busy=on;[].forEach.call(document.querySelectorAll('.btn'),function(b){if(on){b.dataset.wasDis=b.disabled?'1':'';b.disabled=true}else if(b.dataset.wasDis!=='1')b.disabled=false})}
+function call(fn){var args=[].slice.call(arguments,1),w=WRITE.test(fn);
+  if(w&&S.busy)return Promise.reject(new Error('Pehlu kaam chale che, thobho.'));
+  if(w)busy(true);$('load').style.display='block';
+  return new Promise(function(res,rej){google.script.run.withSuccessHandler(function(r){$('load').style.display='none';if(w)busy(false);res(r)})
+   .withFailureHandler(function(e){$('load').style.display='none';if(w)busy(false);var m=(e&&e.message)||String(e);if(/LOGIN/.test(m)){logout(true);rej(new Error('Login fari karo.'));return}rej(new Error(m))})[fn].apply(null,args)})}
+function err(e){toast(e.message||e,'e')}
+function toast(t,k){var d=document.createElement('div');d.className='msg '+(k||'ok');d.style.cssText='position:fixed;left:12px;right:12px;bottom:80px;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.15)';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},k==='e'?6000:2500)}
+function modal(html){$('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()"><div class="box">'+html+'</div></div>'}
+function closeModal(){$('modal').innerHTML=''}
+function v(id){var el=$(id);return el?el.value.trim():''}
+
+/* ---------- LOGIN ---------- */
+function showLogin(){$('nav').classList.add('hide');$('who').textContent='';
+  call('apiLoginInfo').then(function(info){
+    if(!info.adminReady){$('app').innerHTML='<div class="card"><h2>Pehli vaar setup</h2><p class="mu">Admin (tamaro) PIN set karo. Aa screen admin PIN set thay tyare j dekhay che.</p><label>Tamaru naam</label><input id="an" value="Soham"><label>Navo PIN (4-8 digit)</label><input id="ap" type="password" inputmode="numeric"><label>PIN fari</label><input id="ap2" type="password" inputmode="numeric"><div class="bar"><button class="btn w" onclick="setupAdmin()">PIN set karo</button></div></div>';return}
+    $('app').innerHTML='<div class="card"><h2>Login</h2><label>User</label><select id="lu">'+info.users.map(function(u){return '<option value="'+esc(u.id)+'">'+esc(u.name)+'</option>'}).join('')+'</select><label>PIN</label><input id="lp" type="password" inputmode="numeric" onkeydown="if(event.key===\'Enter\')login()"><div class="bar"><button class="btn w" onclick="login()">Login</button></div><p class="mu">Version '+esc(info.version)+'</p></div>';
+  }).catch(err)}
+function setupAdmin(){if(v('ap')!==v('ap2'))return toast('PIN match nathi','e');call('apiSetupAdmin',v('an'),v('ap')).then(function(){toast('PIN set thai gayo');showLogin()}).catch(err)}
+function login(){if(S.logging)return;S.logging=true;call('apiLogin',v('lu'),v('lp')).then(function(r){S.logging=false;S.token=r.token;localStorage.setItem('neTok',r.token);start()}).catch(function(e){S.logging=false;err(e)})}
+function logout(silent){if(S.token&&!silent)call('apiLogout',S.token);S.token='';S.boot=null;localStorage.removeItem('neTok');showLogin()}
+function start(){if(!S.token)return showLogin();call('apiBoot',S.token).then(function(b){S.boot=b;$('who').innerHTML=esc(b.user.name)+'<br>'+esc(b.user.role)+' · v'+esc(b.version||'')+' · <a style="color:#fff" href="#" onclick="logout();return false">Logout</a>';buildNav();go((NAV[role()]||[['qt']])[0][0])}).catch(function(){})}
+
+/* ---------- NAV ---------- */
+/* v1.9.1 (Soham 21 Dec): dar process no alag tab. Darek user ne potana kaam na tab j. */
+var NAV={ADMIN:[['qt','✎','Quotation'],['challan','⇪','Dispatch'],['acc','₹','Account'],['adm','◎','Admin']],
+ SALES:[['qt','✎','Quotation'],['new','+','Navu'],['quotes','≡','List']],
+ ACCOUNTS:[['acc','₹','Account'],['challan','⇪','Dispatch']],
+ STORE:[['challan','⇪','Dispatch']]};
+/* Sub-screen kaya tab ma aave (tab highlight mate). */
+var TABOF={home:'qt',new:'qt',quotes:'qt',rates:'qt',admin:'adm'};
+function buildNav(){var n=NAV[role()]||[];$('nav').innerHTML=n.map(function(x){return '<button id="nv_'+x[0]+'" onclick="go(\''+x[0]+'\')"><b>'+x[1]+'</b>'+x[2]+'</button>'}).join('');$('nav').classList.remove('hide')}
+function go(s,arg){if(s==='home')s='qt';S.screen=s;var on=document.getElementById('nv_'+s)?s:(TABOF[s]||s);
+  [].forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.id==='nv_'+on)});window.scrollTo(0,0);
+  ({qt:home,new:function(){quoteForm(null,null)},quotes:quotes,challan:challanList,acc:accounts,adm:adminHome,admin:admin,rates:rateReq})[s](arg)}
+
+/* ---------- HOME ---------- */
+function teamHtml(fy){var t=S.team,k=S.teamV,rows=t[k]||[],seg=[['month','Aa mahino'],['fy',fy],['all','Badha']];
+  var tot=rows.reduce(function(a,r){['quotes','open','closed','lost','due'].forEach(function(x){a[x]+=r[x]});return a},{quotes:0,open:0,closed:0,lost:0,due:0});
+  return '<h2>'+(role()==='SALES'?'Maru kaam':'Sales team')+'</h2><div class="seg">'+seg.map(function(x){return '<button type="button" class="'+(k===x[0]?'on':'')+'" onclick="S.teamV=\''+x[0]+'\';$(\'teamCard\').innerHTML=teamHtml(\''+esc(fy)+'\')">'+esc(x[1])+'</button>'}).join('')+'</div>'+
+   (rows.length?'<table style="margin-top:8px"><tr><th>Sales person</th><th class="n">Quote</th><th class="n">Follow-up chalu</th><th class="n">Close</th><th class="n">Cancel</th><th class="n">Aaje FU</th></tr>'+
+   rows.map(function(r){return '<tr onclick="quotes({sales:\''+esc(r.name)+'\'})"><td><b>'+esc(r.name)+'</b><div class="mu">'+r.conv+'% close · '+nf(r.closedKw)+' kW</div></td><td class="n">'+r.quotes+'</td><td class="n">'+r.open+'</td><td class="n" style="color:var(--g)">'+r.closed+'</td><td class="n" style="color:var(--red)">'+r.lost+'</td><td class="n">'+(r.due?'<span class="chip p">'+r.due+'</span>':'0')+'</td></tr>'}).join('')+
+   (rows.length>1?'<tr><td><b>Total</b></td><td class="n"><b>'+tot.quotes+'</b></td><td class="n"><b>'+tot.open+'</b></td><td class="n"><b>'+tot.closed+'</b></td><td class="n"><b>'+tot.lost+'</b></td><td class="n"><b>'+tot.due+'</b></td></tr>':'')+'</table>':'<p class="mu">Aa samay ma koi quotation nathi.</p>')+
+   '<div class="mu">Follow-up chalu = DRAFT / approval baki. Aaje FU = aaje ke pehla nu follow-up baki.</div>'}
+function home(){call('apiDashboard',S.token,S.month).then(function(d){var money=d.m.value!==null;
+  var blk=function(t,o){return '<div class="card"><h3 style="margin-top:0">'+t+'</h3><div class="kpis">'+kpi(o.quotes,'Quotation gaya')+kpi(nf(o.kW)+' kW','Quotation kW')+(money?kpi(rsK(o.value),'Quotation amount'):'')+
+   kpi(o.final,'Order (FINAL)')+kpi(nf(o.finalKw)+' kW','Order kW')+(money?kpi(rsK(o.finalValue),'Order amount'):'')+'</div><div class="mu">Conversion '+o.conv+'%'+(o.lost?' · Lost '+o.lost:'')+'</div></div>'};
+  var h='<div class="card" style="padding:10px"><div class="row"><div><h2 style="margin:0">Quotation</h2><div class="mu">'+(role()==='SALES'?'Tamara quotation na aankda':'Aakhi company')+'</div></div><div><input type="month" id="mon" value="'+esc(d.month)+'" onchange="S.month=this.value;home()"></div></div>'+
+   '<div class="bar" style="margin-top:8px">'+(role()!=='ACCOUNTS'?'<button class="btn s" onclick="go(\'new\')">+ Navu quotation</button>':'')+'<button class="btn o s" onclick="go(\'quotes\')">Badha quotation</button>'+(role()==='SALES'?'<button class="btn o s" onclick="go(\'rates\')">Rate request</button>':'')+'</div></div>';
+  h+=blk('Aa mahino ('+esc(d.month)+')',d.m)+blk(esc(d.fy),d.y);
+  if(d.team){S.team=d.team;S.teamV=S.teamV||'month';h+='<div class="card" id="teamCard">'+teamHtml(d.fy)+'</div>'}
+  if(d.followUps&&d.followUps.length)h+='<div class="card"><h2>Follow-up'+(d.followDue?' <span class="chip p">'+d.followDue+' aaje</span>':'')+'</h2><div class="mu">Khulla quotation ('+d.openCount+'). Upar = pehla karvanu.</div><div class="list">'+d.followUps.map(function(f){
+    var wa=waLink(f.mobile,f.customer,'')||'',tel=String(f.mobile||'').replace(/\D/g,'').slice(-10);
+    return '<div class="it"><div onclick="openQuote(\''+esc(f.quoteNo)+'\')"><div class="a"><span>'+esc(f.customer)+'</span>'+(f.due?'<span class="chip p">'+(f.next?'aaje':f.days+' divas')+'</span>':'<span class="chip">'+(f.next?esc(f.next.slice(5)):f.days+' d')+'</span>')+'</div><div class="b">'+nf(f.kW)+' kW'+(f.total?' · '+rs(f.total):'')+' · '+esc(f.sales)+(f.note?'<br>'+esc(f.note):'')+'</div></div>'+
+     '<div class="bar" style="margin-top:6px">'+(tel.length===10?'<a class="btn s o" href="tel:+91'+tel+'">Call</a>':'')+(wa?'<a class="btn s o" target="_blank" href="'+esc(wa.replace(/\?text=.*$/,''))+'">WhatsApp</a>':'')+'<button class="btn s" onclick="fuForm(\''+esc(f.quoteNo)+'\')">Note / date</button></div></div>'}).join('')+'</div></div>';
+  h+='<div class="card"><h3>Mahina mujab</h3><table><tr><th>Mahino</th><th class="n">Quote</th><th class="n">kW</th><th class="n">Order</th><th class="n">Order kW</th></tr>'+
+   d.history.map(function(m){return '<tr onclick="S.month=\''+m.month+'\';quotes({month:\''+m.month+'\'})"><td>'+esc(m.month)+'</td><td class="n">'+m.quotes+'</td><td class="n">'+nf(m.kW)+'</td><td class="n">'+m.final+'</td><td class="n">'+nf(m.finalKw)+'</td></tr>'}).join('')+'</table></div>';
+  $('app').innerHTML=h}).catch(err)}
+/* ---------- ACCOUNT TAB (v1.9.1) ---------- */
+function accounts(){call('apiAccounts',S.token,S.month).then(function(d){S.acc=d;var f=S.accF||'due';
+  var h='<div class="card" style="padding:10px"><h2 style="margin:0">Account</h2><div class="mu">FINAL order nu payment. Aagal no hapto delivery stage pramane.</div><div class="kpis" style="margin-top:8px">'+
+   kpi(d.orders,'Order')+kpi(rsK(d.value),'Order amount')+kpi(rsK(d.received),'Malyu')+kpi(rsK(d.outstanding),'Baki')+kpi(rsK(d.dueNow),'Have levanu ('+d.dueCount+')')+kpi(rsK(d.monthReceived),'Aa mahine malyu')+'</div></div>';
+  var seg=[['due','Have levanu'],['bal','Baki badha'],['all','Badha order']];
+  h+='<div class="seg">'+seg.map(function(x){return '<button type="button" class="'+(f===x[0]?'on':'')+'" onclick="S.accF=\''+x[0]+'\';accounts()">'+x[1]+'</button>'}).join('')+'</div>';
+  var L=d.list.filter(function(x){return f==='all'||(f==='due'?x.due>0:x.balance>0)});
+  h+='<div class="list">'+(L.length?L.map(function(x){return '<div class="it"><div onclick="openQuote(\''+esc(x.quoteNo)+'\')"><div class="a"><span>'+esc(x.customer)+'</span>'+(x.due>0?'<span class="chip p">Levanu '+rs(x.due)+'</span>':(x.balance>0?'<span class="chip">Baki '+rs(x.balance)+'</span>':'<span class="chip f">Puru</span>'))+'</div>'+
+   '<div class="b">'+esc(x.quoteNo)+' · '+nf(x.kW)+' kW · '+esc(x.sales)+'<br>Kul '+rs(x.total)+' · Malyu '+rs(x.paid)+' ('+x.paidPct+'%)'+(x.terms?' · Condition '+esc(x.terms):'')+'<br>Stage: '+esc(x.stage)+' → '+x.needPct+'% joie</div></div>'+
+   '<div class="bar" style="margin-top:6px"><button class="btn s" onclick="payForm(\''+esc(x.quoteNo)+'\')">+ Payment</button>'+(x.terms?'':'<button class="btn o s" onclick="S.cur=null;termsForm(\''+esc(x.quoteNo)+'\',0)">Condition lakho</button>')+'</div></div>'}).join(''):'<p class="mu" style="padding:8px">Aa list ma kai nathi.</p>')+'</div>';
+  h+='<div class="card"><h3 style="margin-top:0">Chhella payment</h3>'+(d.recent.length?'<table><tr><th>Date</th><th>Quote</th><th class="n">₹</th><th>Mode</th></tr>'+d.recent.map(function(p){return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.quoteNo)+'</td><td class="n">'+rs(p.amount)+'</td><td>'+esc(p.mode)+'</td></tr>'}).join('')+'</table>':'<p class="mu">Hju koi payment nathi.</p>')+'</div>';
+  $('app').innerHTML=h}).catch(err)}
+
+/* ---------- ADMIN OVERALL TAB (v1.9.1) ---------- */
+function adminHome(){Promise.all([call('apiDashboard',S.token,S.month),call('apiAccounts',S.token,S.month),call('apiSiteList',S.token)]).then(function(a){var d=a[0],ac=a[1],st=a[2];
+  var pendD=st.filter(function(x){return x.pending>0}).length;
+  var h='<div class="card" style="padding:10px"><div class="row"><div><h2 style="margin:0">Admin (overall)</h2></div><div><input type="month" id="mon" value="'+esc(d.month)+'" onchange="S.month=this.value;adminHome()"></div></div></div>';
+  var todo=[];if(d.pendingApproval&&d.pendingApproval.length)todo.push(d.pendingApproval.length+' quotation approval');if(d.pendingRates)todo.push(d.pendingRates+' rate request');
+  h+='<div class="card"><h3 style="margin-top:0">Tamare karvanu</h3>'+(todo.length?'<div class="mu">'+todo.join(' · ')+'</div>':'<div class="mu">Hal koi approval ke rate request baki nathi.</div>');
+  if(d.pendingApproval&&d.pendingApproval.length)h+='<div class="list" style="margin-top:6px">'+d.pendingApproval.map(function(x){return '<div class="it" onclick="openQuote(\''+esc(x.quoteNo)+'\','+Number(x.ver)+')"><div class="a"><span>'+esc(x.customer)+'</span><span class="chip p">Rev '+rev(x.ver)+'</span></div><div class="b">'+esc(x.quoteNo)+' · '+esc(x.sales)+'</div></div>'}).join('')+'</div>';
+  if(d.pendingRates)h+='<div class="bar"><button class="btn o s" onclick="go(\'admin\',\'req\')">Rate request jovo</button></div>';
+  h+='</div>';
+  h+='<div class="card"><h3 style="margin-top:0">Aa mahino ('+esc(d.month)+')</h3><div class="kpis">'+kpi(d.m.quotes,'Quotation')+kpi(nf(d.m.kW)+' kW','Quotation kW')+kpi(rsK(d.m.value),'Quotation amount')+kpi(d.m.final,'Order')+kpi(nf(d.m.finalKw)+' kW','Order kW')+kpi(rsK(d.m.finalValue),'Order amount')+'</div><div class="mu">Conversion '+d.m.conv+'% · '+esc(d.fy)+': '+d.y.final+' order, '+nf(d.y.finalKw)+' kW, '+rsK(d.y.finalValue)+'</div></div>';
+  h+='<div class="card"><h3 style="margin-top:0">Dispatch ane payment</h3><div class="kpis">'+kpi(pendD,'Site delivery baki')+kpi(d.pendingDispatch,'Order, ek pan challan nahi')+kpi(rsK(ac.outstanding),'Payment baki')+kpi(rsK(ac.dueNow),'Have levanu')+'</div>'+
+   '<div class="bar"><button class="btn o s" onclick="go(\'challan\')">Dispatch</button><button class="btn o s" onclick="go(\'acc\')">Account</button><button class="btn o s" onclick="go(\'qt\')">Quotation</button></div></div>';
+  if(d.team){S.team=d.team;S.teamV=S.teamV||'month';h+='<div class="card" id="teamCard">'+teamHtml(d.fy)+'</div>'}
+  h+='<div class="card"><h3 style="margin-top:0">Setup</h3><div class="mu">Rate, package, item, user ane settings.</div><div class="bar">'+
+   [['req','Requests'],['prate','Panel rate'],['pkg','Package'],['sku','Code baki'],['Items','Items'],['Settings','Settings'],['users','Users']].map(function(t){return '<button class="btn o s" onclick="go(\'admin\',\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div></div>';
+  $('app').innerHTML=h}).catch(err)}
+function rsK(n){n=Number(n)||0;return n>=1e7?'₹'+(Math.round(n/1e5)/100)+' Cr':n>=1e5?'₹'+(Math.round(n/1e3)/100)+' L':rs(n)}
+function fuForm(no){modal('<h2>Follow-up</h2><div class="mu">'+esc(no)+'</div><label>Su vaat thai?</label><input id="fun" placeholder="dakhla: bill joine kale janavshe"><label>Aagal follow-up date</label><input type="date" id="fud">'+
+  '<div class="bar"><button class="btn w" onclick="fuSave(\''+esc(no)+'\',false)">Save</button><button class="btn r" onclick="fuSave(\''+esc(no)+'\',true)">Lost (order nahi male)</button></div><div class="mu">Lost pachhi pan navo revision banavo to quotation fari khulle.</div>')}
+function fuSave(no,lost){var o=lost?{lost:true,reason:prompt('Lost nu karan? (bijethi lidhu / budget / plan moku)')}:{note:v('fun'),next:v('fud')};if(lost&&!o.reason)return;
+  call('apiFollowUp',S.token,no,o).then(function(r){closeModal();toast(r==='LOST'?'Lost tarike mukyu':'Follow-up save');if(S.screen==='qt')home();else openQuote(no)}).catch(err)}
+function kpi(v,l){return '<div class="kpi"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'}
+
+/* ---------- QUOTE FORM ---------- */
+var F={};
+function sel(id,opts,val,ph){return '<select id="'+id+'" onchange="onForm()">'+(ph?'<option value="">'+ph+'</option>':'')+opts.map(function(o){var k=typeof o==='string'?o:o[0],t=typeof o==='string'?o:o[1];return '<option value="'+esc(k)+'"'+(String(val)===String(k)?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select>'}
+function inp(id,lab,val,type,extra){return '<div><label>'+lab+'</label><input id="'+id+'" value="'+esc(val===undefined?'':val)+'" '+(type==='n'?'type="number" inputmode="decimal" step="any"':'')+' '+(extra||'')+' oninput="S.priced=false"></div>'}
+function quoteForm(quoteNo,input){input=input||{};S.editNo=quoteNo;S.priced=false;var b=S.boot;
+  var panels=b.panels.filter(function(p){return String(p.active).toUpperCase()!=='NO'}).map(function(p){return [p.id,p.id+(p.frame?' · '+p.frame+'mm':'')]});
+  var invs=b.inverters.map(function(i){return [i.id,i.id+(i.phase?' · '+i.phase:'')]});
+  var h='<div class="card"><h2>'+(quoteNo?'Navo version: '+esc(quoteNo):'Navo quote')+'</h2>'+
+  '<h3>Customer</h3>'+inp('customer','Customer name *',input.customer)+'<div class="row">'+inp('mobile','Mobile *',input.mobile,'','inputmode="tel"')+inp('city','City / area',input.city)+'</div>'+
+  '<label>Address *</label><textarea id="address" rows="2">'+esc(input.address||'')+'</textarea>'+
+  '<div class="row">'+inp('avgUnits','Avg units / month (bill) *',input.avgUnits,'n')+inp('unitRate','Unit rate ₹ per unit (dakhla 8) *',input.unitRate,'n','onblur="urCheck()"')+'</div>'+
+  '<h3>System</h3><label>Package</label><div class="seg" id="pkg">'+['Standard','Premium'].map(function(p){return '<button type="button" class="'+((input.package||'Standard')===p?'on':'')+'" onclick="segPick(\'pkg\',this)">'+p+'</button>'}).join('')+'</div>'+
+  '<div class="mu" style="margin-top:6px"><a href="#" onclick="S.atab=\'\';packages();return false">Package ma kai items che, jovo</a></div>'+
+  panelPicker(input.panelId)+
+  '<div class="cqbox" style="margin:8px 0"><b>Quick quote</b><div class="mu">Units ane panel bharya pachhi inverter brand dabavo: app panel sankhya ane inverter bharshe ane price kadhshe. Structure pachhi bharo.</div><div class="bar">'+['Deye','SolarEdge','Zenergize'].map(function(g){return '<button type="button" class="btn o s" onclick="quickQuote(\''+g+'\')">'+g+'</button>'}).join('')+'</div><div class="mu" id="qqNote"></div></div>'+
+  '<div class="row">'+inp('panels','No. of panels *',input.panels,'n')+'<div><label>System kW</label><input id="kwShow" disabled></div></div>'+
+  '<label>Panel frame (end + drain clamp aa pramane)</label>'+sel('frameMm',[['','Panel mujab (auto)'],['30','30 mm'],['35','35 mm']],input.frameMm||'')+
+  '<label>Inverter *</label>'+sel('inverterId',invs,input.inverterId,'Inverter select karo')+
+  '<div id="optBox" class="hide"><label>SolarEdge optimizer *</label>'+sel('optimizerKey',b.optimizers,input.optimizerKey,'Optimizer select karo')+'</div>'+
+  rateBox(input.rateOverrides||{})+
+  '<h3>Structure</h3><label>Fastener * (ek j)</label><div class="seg" id="fas">'+['SS Khilla','Anchor Fastener'].map(function(p){return '<button type="button" class="'+(input.fastener===p?'on':'')+'" onclick="segPick(\'fas\',this)">'+p+'</button>'}).join('')+'</div>'+
+  '<div class="row">'+inp('legs','No. of legs (khali = layout thi)',input.legs,'n')+inp('walkwayFt','FRP walkway (ft)',input.walkwayFt,'n')+'</div>'+
+  '<label class="mu">Steel pipe (nos)</label><div class="row">'+inp('p80x40','80x40',input.p80x40,'n')+inp('p60x40','60x40',input.p60x40,'n')+inp('p40x40','40x40',input.p40x40,'n')+'</div>'+
+  '<div class="row">'+inp('p100x100','100x100',input.p100x100,'n')+inp('p25x25','25x25',input.p25x25,'n')+inp('p25x50','25x50',input.p25x50,'n')+'</div>'+
+  layoutBox(input)+
+  '<div class="row">'+inp('midClamps','Mid clamp (khali = layout thi)',input.midClamps,'n')+inp('endClamps','End clamp (khali = layout thi)',input.endClamps,'n')+'</div>'+
+  '<h3>String (optional)</h3><div class="row">'+inp('strings','String (khali = auto)',input.strings,'n')+inp('voc','Panel Voc (V)',input.voc,'n')+inp('maxDcV','Inverter max DC V',input.maxDcV,'n')+'</div>'+
+  '<div class="mu">Voc ane max V nakho to app string suggest karshe. Khali hoy to 7 kW sudhi 1, upar 2 string.</div>'+
+  '<div class="row">'+inp('xlpeM','XLPE cable (m)',input.xlpeM,'n')+inp('trayM','FRP cable tray (m)',input.trayM,'n')+'</div>'+
+  '<label>Conduit size</label>'+sel('conduit',['20mm','25mm'],input.conduit||'20mm')+
+  '<h3>Subsidy ane charges</h3><label>Subsidy scheme</label>'+sel('scheme',[['PMSG RES','PM Surya Ghar (residential)'],['RWA','RWA / society'],['NO','Subsidy nahi']],input.scheme||'PMSG RES')+
+  '<div class="row">'+inp('geda','GEDA ₹',input.geda,'n')+inp('discom','DISCOM meter ₹',input.discom,'n')+'</div>'+
+  inp('offeredPrice','Final nakki rakam ₹ (GST sathe, discount pachhi; khali = list price)',input.offeredPrice,'n')+inp('note','Version note',input._note||'')+
+  payTermsBox(quoteNo,input)+
+  '<div class="bar"><button class="btn w" onclick="price()">Price ganvo</button></div></div><div id="res"></div>';
+  $('app').innerHTML=h;pickPanel('');onForm()}
+/* v1.10 (Soham 21 Dec): payment condition dar quote ane dar revision ma; revision ma check tick vagar save nahi. */
+function payTermsBox(quoteNo,input){var cur=(S.cur&&S.cur.quote&&S.cur.quote.quoteNo===quoteNo&&S.cur.terms)||null,t=input.payTerms||cur||S.boot.defTerms||{adv:10,mid:80,fin:10};
+  return '<h3>Payment condition (customer sathe nakki)</h3>'+(quoteNo&&cur?'<div class="msg w">Chhelli condition: <b>'+esc(cur.adv)+' / '+esc(cur.mid)+' / '+esc(cur.fin)+'</b>. Customer sathe badli hoy to niche sudharo.</div>':'')+
+   '<div class="row"><div><label>Advance %</label><input id="pa_" type="number" inputmode="decimal" value="'+esc(t.adv)+'" oninput="ptSum()"></div><div><label>Structure pachhi %</label><input id="pm_" type="number" inputmode="decimal" value="'+esc(t.mid)+'" oninput="ptSum()"></div><div><label>Kaam puru pachhi %</label><input id="pf_" type="number" inputmode="decimal" value="'+esc(t.fin)+'" oninput="ptSum()"></div></div>'+
+   '<div class="bar">'+[[10,80,10],[20,70,10],[10,85,5],[20,75,5]].map(function(x){return '<button type="button" class="btn o s" onclick="$(\'pa_\').value='+x[0]+';$(\'pm_\').value='+x[1]+';$(\'pf_\').value='+x[2]+';ptSum()">'+x.join(' / ')+'</button>'}).join('')+'</div><div id="ptsum" class="mu">Total: '+(Number(t.adv)+Number(t.mid)+Number(t.fin))+'%</div>'+
+   (quoteNo?'<label style="font-weight:700"><input type="checkbox" id="ptok" style="width:auto"> Payment condition check kari (badli hoy to upar sudhari)</label>':'')}
+function ptSum(){var s=Number(v('pa_'))+Number(v('pm_'))+Number(v('pf_'));$('ptsum').innerHTML='Total: <b style="color:'+(s===100?'var(--g)':'var(--red)')+'">'+s+'%</b>'}
+function urCheck(){var u=Number(v('unitRate'));if(u>20)toast('Unit rate ₹'+u+'? Aa ₹ per unit che (dakhla 8). Aakhu bill nahi.','e')}
+function layoutBox(input){var L=input.layout&&input.layout.length?input.layout:[{}];while(L.length<4)L.push({});
+  return '<h3>Panel layout (clamp ganatri)</h3><div class="mu">Dar line: ketla table, table ma ketli row, row ma ketla panel (gap sivay), row ma ketla gap (vachche khali panel), ane dar table na legs.</div>'+
+   L.map(function(t,i){return '<div class="row">'+inp('lt'+i,'Table',t.tables,'n')+inp('lr'+i,'Row/table',t.rows,'n')+inp('lp'+i,'Panel/row',t.perRow,'n')+inp('lg'+i,'Gap/row',t.gaps,'n')+inp('ll'+i,'Legs/table',t.legs,'n')+'</div>'}).join('')+
+   '<label>Purlin per panel</label>'+sel('purlins',[['2','2 purlin'],['3','3 purlin']],String(input.purlins||'2'))}
+var RF=[['panelPerW','Panel ₹/W'],['steelKg','Steel ₹/kg'],['wire25','Wire 2.5 sqmm ₹/m'],['wire4','Wire 4 sqmm ₹/m'],['wire6','Wire 6 sqmm ₹/m'],['laWire','LA wire ₹/m']];
+function rateBox(ov){var b=S.boot.baseRates||{};if(role()!=='ADMIN'&&role()!=='SALES')return '';
+  return '<h3>Rate (aaj na bhav; badlo to approval ma jashe)</h3><div class="row" style="flex-wrap:wrap">'+RF.filter(function(f){return f[0]==='panelPerW'||(b[f[0]]!==null&&b[f[0]]!==undefined)}).map(function(f){
+   var val=ov[f[0]]!==undefined&&ov[f[0]]!==''?ov[f[0]]:(f[0]==='panelPerW'?'':b[f[0]]);
+   return '<div style="flex:1 1 45%"><label>'+f[1]+'</label><input id="ov_'+f[0]+'" type="number" inputmode="decimal" step="any" value="'+esc(val)+'" oninput="S.priced=false;this.dataset.ed=1"></div>'}).join('')+'</div>'}
+function panelPicker(cur){var ps=S.boot.panels.filter(function(p){return String(p.active).toUpperCase()!=='NO'}),c=ps.filter(function(p){return p.id===cur})[0]||{};
+  var brands=ps.map(function(p){return p.brand}).filter(function(x,i,a){return a.indexOf(x)===i});
+  return '<label>Panel *</label><div class="row"><div>'+selP('pBrand',brands,c.brand,'Brand')+'</div><div>'+selP('pType',['DCR','NDCR'],c.type||'DCR','')+'</div><div>'+selP('pWp',[],'','Wp')+'</div></div><input type="hidden" id="panelId" value="'+esc(cur||'')+'"><div class="mu" id="pInfo"></div>'}
+function selP(id,opts,val,ph){return '<select id="'+id+'" onchange="pickPanel(\''+id+'\')">'+(ph?'<option value="">'+ph+'</option>':'')+opts.map(function(o){return '<option'+(String(val)===String(o)?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>'}
+function pickPanel(src){var ps=S.boot.panels.filter(function(p){return String(p.active).toUpperCase()!=='NO'}),br=v('pBrand'),ty=v('pType'),cur=v('panelId'),c=ps.filter(function(p){return p.id===cur})[0];
+  var wps=ps.filter(function(p){return p.brand===br&&String(p.type).toUpperCase()===ty}).map(function(p){return String(p.wp)});
+  var keep=src==='pWp'?v('pWp'):(c&&c.brand===br&&String(c.type).toUpperCase()===ty?String(c.wp):(wps.indexOf('620')>=0?'620':wps[wps.length-1]||''));
+  $('pWp').innerHTML=wps.map(function(w){return '<option'+(w===keep?' selected':'')+'>'+w+'</option>'}).join('');
+  var p=ps.filter(function(x){return x.brand===br&&String(x.type).toUpperCase()===ty&&String(x.wp)===v('pWp')})[0];
+  $('panelId').value=p?p.id:'';$('pInfo').textContent=p?(p.frame?'Frame '+p.frame+' mm':'')+(p.perW?' · ₹'+p.perW+'/W · panel ₹'+nf(Math.round(p.perW*p.wp)):''):'Panel pasand karo';
+  if(src)onForm()}
+function segPick(id,btn){[].forEach.call($(id).children,function(b){b.classList.toggle('on',b===btn)});S.priced=false;onForm()}
+function segVal(id){var b=$(id).querySelector('.on');return b?b.textContent:''}
+function onForm(){S.priced=false;var b=S.boot,p=b.panels.filter(function(x){return x.id===v('panelId')})[0],i=b.inverters.filter(function(x){return x.id===v('inverterId')})[0];
+  var n=Number(v('panels'))||0;$('kwShow').value=p&&n?(Math.round(n*p.wp/10)/100)+' kW':'';
+  $('optBox').classList.toggle('hide',!(i&&i.group==='SolarEdge'));
+  var pw=$('ov_panelPerW');if(pw&&p&&(!pw.dataset.ed||pw.value===''))pw.value=p.perW;
+  if($('voc')&&p)$('voc').placeholder=p.voc?'master '+p.voc:'';if($('maxDcV')&&i)$('maxDcV').placeholder=i.maxDcV?'master '+i.maxDcV:''}
+function formInput(){var o={};['customer','mobile','city','address','avgUnits','unitRate','panelId','panels','inverterId','optimizerKey','legs','walkwayFt','p80x40','p60x40','p40x40','p100x100','p25x25','p25x50','midClamps','endClamps','xlpeM','trayM','conduit','scheme','geda','discom','offeredPrice','frameMm','strings','voc','maxDcV','purlins'].forEach(function(k){o[k]=v(k)});
+  o.layout=[0,1,2,3].map(function(i){return {tables:v('lt'+i),rows:v('lr'+i),perRow:v('lp'+i),gaps:v('lg'+i)||0,legs:v('ll'+i)||0}}).filter(function(t){return Number(t.tables)>0&&Number(t.rows)>0&&Number(t.perRow)>0});
+  o.package=segVal('pkg')||'Standard';o.fastener=segVal('fas');
+  o.rateOverrides={};RF.forEach(function(f){var el=$('ov_'+f[0]);if(el&&el.value!=='')o.rateOverrides[f[0]]=el.value});return o}
+function quickQuote(g){call('apiQuickQuote',S.token,{avgUnits:v('avgUnits'),panelId:v('panelId'),group:g,package:segVal('pkg')||'Standard'}).then(function(r){
+  $('panels').value=r.panels;$('inverterId').value=r.inverterId;onForm();if(r.optimizerKey&&$('optimizerKey'))$('optimizerKey').value=r.optimizerKey;$('qqNote').textContent=r.note;price()}).catch(err)}
+function price(){var input=formInput();call('apiPrice',S.token,input).then(function(r){S.last={input:input,res:r};S.priced=!r.errors.length;$('res').innerHTML=resultHtml(r,true);$('res').scrollIntoView({behavior:'smooth'});
+  if(r.suggestions&&r.suggestions.length)modal('<h2>Khas suggestion</h2>'+r.suggestions.map(function(x){return '<div class="msg w">'+esc(x)+'</div>'}).join('')+'<div class="bar"><button class="btn" onclick="closeModal()">Samjai gayu</button></div>')}).catch(err)}
+function resultHtml(r,canSave){var h='<div class="card">';var admin=role()==='ADMIN';
+  r.errors.forEach(function(e){h+='<div class="msg e">'+esc(e)+'</div>'});
+  (r.blockers||[]).forEach(function(e){h+='<div class="msg w">FINAL pehla: '+esc(e)+'</div>'});
+  (r.warnings||[]).forEach(function(e){h+='<div class="msg w">'+esc(e)+'</div>'});
+  (r.suggestions||[]).forEach(function(e){h+='<div class="msg w"><b>Suggestion:</b> '+esc(e)+'</div>'});
+  if(r.rateChanges&&r.rateChanges.length)h+='<div class="msg w">Rate badlya che, FINAL mate admin approval joie.</div>'+changesTable(r.rateChanges);
+  if(r.totals&&!r.errors.length){var t=r.totals,m=r.meta;
+    h+='<div class="mu">'+esc(m.panels+' x '+m.panel.id+' · '+t.kW+' kW · '+m.inverter.id+' · '+m.phase+' · '+m.package)+'</div>';
+    if(m.sugKw)h+='<div class="mu">Vapras pramane suggestion: '+esc(m.sugKw+' kW ('+m.sugPanels+' panel)')+'</div>';
+    h+='<div class="mu">'+esc('Legs '+m.legs+' · Frame '+m.frame+' mm · String '+m.strings+(m.maxPerString?' (max '+m.maxPerString+' panel/string)':'')+' · Mid '+m.mid+' / End '+m.end+' clamp'+(m.layout?' (layout '+m.layout.panels+' panel)':''))+'</div>';
+    h+='<div class="big">'+rs(t.total)+'</div><div class="mu">System price GST sathe'+(t.total!==t.listTotal?' (list '+rs(t.listTotal)+')':'')+'</div>';
+    if(t.bottomTotal!==null&&t.bottomTotal!==undefined)h+='<div class="msg ok">Bottom price: '+rs(t.bottomTotal)+' (aa thi niche nahi)</div>';
+    else if(!admin)h+='<div class="mu">Bottom price admin e set nathi karyo.</div>';
+    h+='<table>'+(admin?'<tr><td>Cost</td><td class="n">'+rs(t.cost)+'</td></tr><tr><td>Profit ('+(t.cost?Math.round(t.profit/t.cost*1000)/10:0)+'% on cost)</td><td class="n">'+rs(t.profit)+'</td></tr>':'')+
+    '<tr><td>Price GST vagar</td><td class="n">'+rs(t.priceEx)+'</td></tr><tr><td>GST '+t.gstPct+'%</td><td class="n">'+rs(t.gst)+'</td></tr>'+
+    '<tr class="sum"><td>A. System price</td><td class="n">'+rs(t.total)+'</td></tr><tr><td>B. GEDA + DISCOM</td><td class="n">'+rs(t.geda+t.discom)+'</td></tr>'+
+    '<tr class="sum"><td>C. Customer chukve (A+B)</td><td class="n">'+rs(t.payable)+'</td></tr><tr><td>D. Subsidy ('+esc(m.scheme)+')</td><td class="n">'+rs(t.subsidy)+'</td></tr>'+
+    '<tr class="sum"><td>E. Subsidy pachhi (C-D)</td><td class="n">'+rs(t.net)+'</td></tr></table>';
+    if(t.roi)h+='<p class="mu">Generation '+nf(t.roi.genYear)+' units/varsh · bachat '+rs(t.roi.savingYear)+'/varsh · payback '+t.roi.paybackYears+' varsh</p>';
+    h+='<h3>BOM ('+r.lines.length+' lines)</h3>'+bomTable(r.lines,admin);
+    if(canSave)h+='<div class="bar"><button class="btn w" onclick="saveQuote()">'+(S.editNo?'Navo version save karo':'Quote save karo')+'</button></div>'}
+  return h+'</div>'}
+function changesTable(c){return '<table><tr><th>Rate</th><th class="n">Master</th><th class="n">Aa quote</th></tr>'+c.map(function(x){var d=Number(x.master)?Math.round((x.used-x.master)/x.master*1000)/10:'';return '<tr><td>'+esc(x.item)+'</td><td class="n">'+nf(x.master)+'</td><td class="n"><b>'+nf(x.used)+'</b>'+(d!==''?' <span class="chip '+(d<0?'x':'p')+'">'+(d>0?'+':'')+d+'%</span>':'')+'</td></tr>'}).join('')+'</table>'}
+function bomTable(lines,admin){var h='<table><tr><th>Item</th><th class="n">Qty</th>'+(admin?'<th class="n">Rate</th><th class="n">Amt</th>':'')+'<th>Code</th></tr>',sec='';
+  lines.forEach(function(l){if(l.section!==sec){sec=l.section;h+='<tr><td colspan="'+(admin?5:3)+'" style="color:var(--g3);font-weight:700">'+esc(sec)+'</td></tr>'}
+   h+='<tr><td>'+esc(l.item)+(admin&&l.rateDate?'<div class="mu">rate '+esc(l.rateDate)+'</div>':'')+'</td><td class="n">'+nf(l.qty)+' '+esc(l.unit)+'</td>'+(admin?'<td class="n">'+nf(l.rate)+'</td><td class="n">'+nf(l.amount)+'</td>':'')+
+   '<td>'+(l.sku?esc(l.sku):(l.material===false||/^Labour/.test(l.section)?'':'<span class="chip x">code nathi</span>'))+'</td></tr>'});return h+'</table>'}
+function saveQuote(){if(!S.priced)return toast('Pehla "Price ganvo" dabavo','e');var input=formInput();if(JSON.stringify(input)!==JSON.stringify(S.last.input))return toast('Form badlayu che. Fari price ganvo.','e');
+  var pt={adv:v('pa_'),mid:v('pm_'),fin:v('pf_')};if(Number(pt.adv)+Number(pt.mid)+Number(pt.fin)!==100){$('pa_').scrollIntoView({behavior:'smooth'});return toast('Payment condition no total 100% thavo joie','e')}
+  if(S.editNo&&!($('ptok')&&$('ptok').checked)){$('ptok').scrollIntoView({behavior:'smooth'});return toast('Payment condition check karo ane tick karo','e')}
+  input.payTerms=pt;if(S.editNo)input.termsChecked=true;
+  call('apiSaveQuote',S.token,S.editNo||'',input,v('note')).then(function(r){toast(r.quoteNo+' Rev '+rev(r.ver)+' save thayu'+(r.needsApproval?' (rate badlav: approval joishe)':'')+(r.termsChanged?' · payment condition badli':''));if(r.blockers&&r.blockers.length)toast('FINAL pehla: '+r.blockers.join(' | '),'w');openQuote(r.quoteNo)}).catch(err)}
+
+/* ---------- QUOTES ---------- */
+function quotes(f){f=f||S.qf||{};S.qf=f;
+  var h='<div class="card"><h2>Quotes</h2><div class="row"><input id="qs" placeholder="Naam / mobile / quote no" value="'+esc(f.q||'')+'"><input type="month" id="qm" value="'+esc(f.month||'')+'"></div>'+
+  '<div class="row"><div><label>From</label><input type="date" id="qfrom" value="'+esc(f.from||'')+'"></div><div><label>To</label><input type="date" id="qto" value="'+esc(f.to||'')+'"></div><div><label>Status</label>'+
+  '<select id="qst"><option value="">Badha</option><option'+(f.status==='DRAFT'?' selected':'')+'>DRAFT</option><option value="FINAL"'+(f.status==='FINAL'?' selected':'')+'>Order confirm</option><option'+(f.status==='APPROVAL'?' selected':'')+'>APPROVAL</option><option'+(f.status==='LOST'?' selected':'')+'>LOST</option></select></div></div>'+
+  '<div class="bar"><button class="btn" onclick="quotes({q:v(\'qs\'),month:v(\'qm\'),from:v(\'qfrom\'),to:v(\'qto\'),status:v(\'qst\')})">Shodho</button><button class="btn o" onclick="quotes({})">Clear</button></div></div><div class="list" id="ql"></div>';
+  $('app').innerHTML=h;
+  call('apiListQuotes',S.token,f).then(function(list){$('ql').innerHTML=list.length?list.map(function(q){return '<div class="it" onclick="openQuote(\''+esc(q.quoteNo)+'\')"><div class="a"><span>'+esc(q.customer)+'</span><span>'+(q.status==='FINAL'?'<span class="chip f">Confirm Rev '+rev(q.finalVer)+'</span>':q.status==='APPROVAL'?'<span class="chip p">Approval</span>':q.status==='LOST'?'<span class="chip x">LOST</span>':'<span class="chip">Rev '+rev(q.ver)+'</span>')+'</span></div><div class="b">'+esc(q.quoteNo)+' · '+esc(String(q.created).slice(0,10))+' · '+nf(q.kW)+' kW'+(q.total?' · '+rs(q.total):'')+' · '+esc(q.sales)+(q.lost?'<br>Lost: '+esc(q.lost):q.fuNote?'<br>'+esc(q.fuNote):'')+'</div>'+(role()!=='STORE'?'<div class="bar" style="margin-top:6px"><button class="btn s w" onclick="listPdf(event,\''+esc(q.quoteNo)+'\')">Customer PDF</button></div>':'')+'</div>'}).join(''):'<p class="mu">Koi quote nathi.</p>'}).catch(err)}
+function openQuote(no,ver){call('apiGetQuote',S.token,no,ver||'').then(function(d){S.cur=d;var q=d.quote,r=role();
+  var h='<div class="card"><div class="a" style="display:flex;justify-content:space-between"><h2>'+esc(q.customer)+'</h2>'+(q.status==='FINAL'?'<span class="chip f">Order confirm Rev '+rev(q.finalVer)+'</span>':q.status==='APPROVAL'?'<span class="chip p">Approval baki Rev '+rev(q.pendingVer)+'</span>':q.status==='LOST'?'<span class="chip x">LOST</span>':'<span class="chip">Quotation Rev '+rev(q.latestVer)+'</span>')+'</div>'+
+  '<div class="mu">'+esc(q.quoteNo)+' · '+esc(q.mobile)+' · '+esc(q.city)+'<br>'+esc(q.address)+'<br>Sales: '+esc(q.sales)+' · Banavyu '+esc(String(q.created).slice(0,10))+'</div>';
+  if(r!=='STORE')h+='<div class="cqbox"><b>Customer quotation Rev '+rev(d.ver)+'</b><div class="mu">PDF banavo, pachhi "WhatsApp / share" thi customer ne mokalo. Koi public link banti nathi.</div><div id="qfile">'+qfileHtml(q.quoteNo,d.ver,d.file,q.mobile,q.customer)+'</div></div>';
+  if(d.stage)h+=stageHtml(d.stage,q);
+  if(r!=='STORE'){var tm=d.terms;h+='<div class="msg '+(tm?'ok':'w')+'"><b>Payment condition (nakki %):</b> '+(tm?esc(tm.adv)+'% advance · '+esc(tm.mid)+'% structure pachhi (panel/inverter pehla) · '+esc(tm.fin)+'% kaam puru thaya pachhi'+(tm.note?' · '+esc(tm.note):''):'haji lakhi nathi')+
+   ((r==='ADMIN'||r==='ACCOUNTS'||(r==='SALES'&&q.status!=='FINAL'))?' <a href="#" onclick="termsForm(\''+esc(q.quoteNo)+'\',null);return false">badlo</a>':'')+'</div>'+
+   (d.paid!==null&&d.paid!==undefined?'<div class="msg '+(d.paid>0?'ok':'')+'"><b>Payment malyu:</b> '+rs(d.paid)+(d.stage&&d.stage.base?' / '+rs(d.stage.base)+' ('+Math.round(d.paid/d.stage.base*1000)/10+'%)':'')+'</div>':'')}
+  h+='<h3>Revisions</h3><table><tr><th>Rev</th><th>Date</th><th class="n">Total</th><th class="n">Net</th>'+(r==='ADMIN'?'<th class="n">Profit</th>':'')+'<th></th></tr>'+
+   d.versions.map(function(x){return '<tr'+(Number(x.ver)===Number(d.ver)?' style="background:var(--g2)"':'')+' onclick="openQuote(\''+esc(q.quoteNo)+'\','+x.ver+')"><td>'+rev(x.ver)+'</td><td>'+esc(String(x.date).slice(0,16))+'<div class="mu">'+esc(x.by)+(x.note?' · '+esc(x.note):'')+'</div></td><td class="n">'+rs(x.total)+'</td><td class="n">'+rs(x.net)+'</td>'+(r==='ADMIN'?'<td class="n">'+rs(x.profit)+'</td>':'')+'<td>'+(x.status==='FINAL'?'<span class="chip f">Confirm</span>':'')+(x.rateChanges&&x.rateChanges.length?' <span class="chip p">rate</span>':'')+'</td></tr>'}).join('')+'</table>';
+  var cv=d.versions.filter(function(x){return Number(x.ver)===Number(d.ver)})[0];
+  if(cv&&cv.rateChanges&&cv.rateChanges.length)h+='<h3>Rev '+rev(d.ver)+' ma badlayela rate</h3>'+changesTable(cv.rateChanges)+(cv.approval&&cv.approval!=='NEEDED'?'<p class="mu">'+esc(cv.approval)+'</p>':'');
+  h+='<div class="bar">';
+  if(q.status!=='FINAL'&&q.status!=='LOST'&&(r==='ADMIN'||r==='SALES')&&d.input)h+='<button class="btn" onclick="bargainForm()">Discount / final rakam</button>';
+  if(q.status!=='FINAL'&&(r==='ADMIN'||r==='SALES')&&d.input)h+='<button class="btn o" onclick="editQuote()">Quotation revise karo (Rev '+rev(Number(d.versions.length)+1)+')</button>';
+  var needAp=cv&&cv.approval==='NEEDED';
+  if(q.status==='APPROVAL'&&r==='ADMIN'&&Number(q.pendingVer)===Number(d.ver))h+='<button class="btn" onclick="approve(\''+esc(q.quoteNo)+'\','+d.ver+')">Approve karine order confirm karo</button><button class="btn r" onclick="rejectAp(\''+esc(q.quoteNo)+'\')">Reject</button>';
+  else if(q.status==='DRAFT'&&S.boot.finalRoles.indexOf(r)>=0)h+='<button class="btn" onclick="termsForm(\''+esc(q.quoteNo)+'\','+d.ver+')">'+(needAp&&r!=='ADMIN'?'Rev '+rev(d.ver)+' approval mate moklo':'Order confirm karo (Rev '+rev(d.ver)+')')+'</button>';
+  if(q.status==='FINAL'&&r==='ADMIN')h+='<button class="btn o" onclick="unlock(\''+esc(q.quoteNo)+'\')">Confirm kholo (badlav mate)</button>';
+  if(q.status!=='FINAL'&&(r==='ADMIN'||r==='SALES'))h+='<button class="btn o" onclick="fuForm(\''+esc(q.quoteNo)+'\')">Follow-up / Lost</button>';
+  if(q.status!=='LOST'&&(r==='ADMIN'||r==='SALES'||(r==='ACCOUNTS'&&q.status==='FINAL')))h+='<button class="btn o" onclick="payForm(\''+esc(q.quoteNo)+'\')">+ Payment entry</button>';
+  if(q.status==='FINAL'&&(r==='ADMIN'||r==='STORE'))h+='<button class="btn" onclick="challanDraft(\''+esc(q.quoteNo)+'\')">Delivery challan banavo</button>';
+  h+='</div></div>';
+  if(d.stage&&d.stage.followups.length)h+='<div class="card"><h3>Follow-up ('+d.stage.followups.length+')</h3><table>'+d.stage.followups.map(function(f){return '<tr><td style="width:34%">'+esc(f.date)+'<div class="mu">'+esc(f.by)+'</div></td><td>'+esc(f.text||'-')+'</td></tr>'}).join('')+'</table></div>';
+  if(d.payments&&d.payments.length)h+='<div class="card"><h3>Payments</h3><table>'+d.payments.map(function(p){return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.mode)+' '+esc(p.ref)+'</td><td class="n">'+rs(p.amount)+'</td></tr>'}).join('')+'</table></div>';
+  h+='<div class="card"><h3>Material list (BOM) Rev '+rev(d.ver)+'</h3>'+bomTable(d.lines,r==='ADMIN')+'</div>';
+  $('app').innerHTML=h;window.scrollTo(0,0)}).catch(err)}
+/* v1.10: project na stage (Soham 21 Dec: quotation thi final payment sudhi aakho rasto). */
+function stageHtml(st,q){return '<div class="cqbox" style="margin:8px 0"><b>Hamna: '+esc(st.now)+'</b><div style="margin-top:6px">'+st.steps.map(function(x){return '<div style="display:flex;gap:8px;align-items:center;padding:2px 0'+(x.done?'':';color:var(--mu,#777)')+'"><span style="width:18px;font-weight:700;color:'+(x.done?'var(--g)':'#bbb')+'">'+(x.done?'✓':'○')+'</span><span>'+esc(x.label)+'</span>'+(x.date?'<span class="mu" style="margin-left:auto">'+esc(x.date)+'</span>':'')+'</div>'}).join('')+'</div></div>'}
+function bargainForm(){var d=S.cur,cv=d.versions.filter(function(x){return Number(x.ver)===Number(d.quote.latestVer)})[0]||{};var cur=Number(cv.total)||0,list=Number(cv.listTotal)||cur,bot=cv.bottom;
+  modal('<h2>Discount / final rakam</h2><div class="mu">'+esc(d.quote.quoteNo)+' · hamna Rev '+rev(d.quote.latestVer)+'</div><table><tr><td>Hamna ni rakam</td><td class="n"><b>'+rs(cur)+'</b></td></tr><tr><td>List price</td><td class="n">'+rs(list)+'</td></tr>'+(bot?'<tr><td>Bottom (aa thi niche nahi)</td><td class="n">'+rs(bot)+'</td></tr>':'')+'</table>'+
+   '<label>Discount ₹ (hamna ni rakam mathi ochha)</label><input id="bdisc" type="number" inputmode="decimal" oninput="$(\'bfin\').value=this.value?'+cur+'-Number(this.value):\'\'"><label>Athva final nakki rakam ₹ (GST sathe)</label><input id="bfin" type="number" inputmode="decimal" oninput="$(\'bdisc\').value=\'\'">'+
+   '<label>Note (optional)</label><input id="bnote" placeholder="dakhla: customer sathe 1.70 lakh fix">'+
+   '<div class="mu">Save karta navo revision (Rev '+rev(Number(d.quote.latestVer)+1)+') banshe. Material ane payment condition e j rahe. Customer PDF navi banavi ne moklo.</div>'+
+   '<div class="bar"><button class="btn w" onclick="saveBargain()">Navo revision save karo</button></div>')}
+function saveBargain(){var no=S.cur.quote.quoteNo,ds=v('bdisc'),fn=v('bfin');if(!ds&&!fn)return toast('Discount ke final rakam lakho','e');
+  call('apiBargain',S.token,no,ds?{discount:ds,note:v('bnote')}:{finalTotal:fn,note:v('bnote')}).then(function(r){closeModal();toast('Rev '+rev(r.ver)+' save: '+rs(r.total)+' ('+rs(r.discount)+' discount)');openQuote(no)}).catch(err)}
+function editQuote(){var d=S.cur;if(!d.input)return;go('new');quoteForm(d.quote.quoteNo,d.input)}
+function termsForm(no,ver){var d=S.cur,t=(d&&d.terms)||(d&&d.defTerms)||{adv:10,mid:80,fin:10,note:''};
+  modal('<h2>'+(ver?'Quotation final karo':'Payment condition')+'</h2><div class="mu">'+esc(no)+(ver?' · Rev '+rev(ver):'')+'</div><p class="mu">Customer sathe nakki thayeli payment condition lakho. Total 100% thavu joie. Sales ane accounts banne ne dekhashe ane challan ma payment check aa pramane thashe.</p>'+
+   '<div class="row"><div><label>Advance % (documents sathe)</label><input id="ta" type="number" inputmode="decimal" value="'+esc(t.adv)+'" oninput="termSum()"></div><div><label>Structure pachhi % (panel/inverter pehla)</label><input id="tm" type="number" inputmode="decimal" value="'+esc(t.mid)+'" oninput="termSum()"></div><div><label>Kaam puru thaya pachhi %</label><input id="tf" type="number" inputmode="decimal" value="'+esc(t.fin)+'" oninput="termSum()"></div></div>'+
+   '<div class="bar"><button class="btn o s" onclick="termSet(10,80,10)">10 / 80 / 10</button><button class="btn o s" onclick="termSet(20,70,10)">20 / 70 / 10</button><button class="btn o s" onclick="termSet(10,85,5)">10 / 85 / 5</button><button class="btn o s" onclick="termSet(20,75,5)">20 / 75 / 5</button></div>'+
+   '<label>Note (optional)</label><input id="tn" value="'+esc(t.note||'')+'"><div id="tsum" class="mu"></div>'+
+   '<div class="bar"><button class="btn w" onclick="saveTerms(\''+esc(no)+'\','+(ver||0)+')">'+(ver?'Final karo':'Save')+'</button></div>');termSum()}
+function termSet(a,m,f){$('ta').value=a;$('tm').value=m;$('tf').value=f;termSum()}
+function termSum(){var s=Number(v('ta'))+Number(v('tm'))+Number(v('tf'));$('tsum').innerHTML='Total: <b style="color:'+(s===100?'var(--g)':'var(--red)')+'">'+s+'%</b>'}
+function saveTerms(no,ver){var t={adv:v('ta'),mid:v('tm'),fin:v('tf'),note:v('tn')};if(Number(t.adv)+Number(t.mid)+Number(t.fin)!==100)return toast('Total 100% thavu joie','e');
+  if(!ver)return call('apiSetPayTerms',S.token,no,t).then(function(){closeModal();toast('Payment condition save');if(S.screen==='acc')accounts();else openQuote(no)}).catch(err);
+  call('apiSetFinal',S.token,no,ver,false,t).then(function(r){closeModal();toast(r==='APPROVAL'?'Admin approval mate moklyu':'Order confirm thayu');openQuote(no,ver)}).catch(err)}
+function markFinal(no,ver){termsForm(no,ver)}
+function approve(no,ver){var t=(S.cur&&S.cur.terms)||null;modal('<h2>Approve: '+esc(no)+' Rev '+rev(ver)+'</h2><p>Aa revision final thashe.</p>'+(t?'<p class="mu">Payment condition: '+esc(t.adv)+' / '+esc(t.mid)+' / '+esc(t.fin)+'%</p>':'<p class="msg w">Payment condition nakki nathi: pehla "badlo" thi lakho.</p>')+'<label><input type="checkbox" id="apm" style="width:auto"> Aa rate master ma pan set karo (aagal na quotes mate)</label><div class="bar"><button class="btn w" onclick="doApprove(\''+esc(no)+'\','+ver+')">Approve karine final karo</button></div>')}
+function doApprove(no,ver){call('apiSetFinal',S.token,no,ver,$('apm').checked).then(function(){closeModal();toast('Approve: quotation final');openQuote(no,ver)}).catch(err)}
+function rejectAp(no){var why=prompt('Reject nu karan?');if(!why)return;call('apiRejectApproval',S.token,no,why).then(function(){toast('Reject: sales ne pachhu');openQuote(no)}).catch(err)}
+function unlock(no){var why=prompt('Unlock nu karan?');if(!why)return;call('apiUnlockFinal',S.token,no,why).then(function(){toast('Unlock thayu');openQuote(no)}).catch(err)}
+function payForm(no){var d=S.cur&&S.cur.quote&&S.cur.quote.quoteNo===no?S.cur:null;var pre=d&&d.quote.status!=='FINAL'?'<div class="msg w">Aa quote haji confirm nathi. Payment save thata Rev '+rev(d.quote.latestVer)+' <b>order confirm</b> thashe ane Dispatch / Account ma dekhashe.</div>':'';
+  modal('<h2>Payment: '+esc(no)+'</h2>'+pre+'<label>Date</label><input type="date" id="pd" value="'+new Date().toISOString().slice(0,10)+'"><label>Amount ₹</label><input id="pa" type="number" inputmode="decimal"><label>Mode</label><select id="pm"><option>Bank</option><option>UPI</option><option>Cheque</option><option>Cash</option></select><label>Reference</label><input id="pr"><label>Note</label><input id="pn"><div class="bar"><button class="btn w" onclick="savePay(\''+esc(no)+'\')">Save</button></div>')}
+function savePay(no){call('apiAddPayment',S.token,no,{date:v('pd'),amount:v('pa'),mode:v('pm'),ref:v('pr'),note:v('pn')}).then(function(r){closeModal();toast('Payment save'+(r&&r.msg?'. '+r.msg:''));if(S.screen==='acc')accounts();else openQuote(no)}).catch(err)}
+
+/* ---------- CUSTOMER QUOTE (print) ---------- */
+function custView(no,ver){call('apiCustomerHtml',S.token,no,ver).then(function(d){
+  $('app').innerHTML='<div class="bar noprint"><button class="btn o" onclick="openQuote(\''+esc(no)+'\','+d.ver+')">Pachha</button><button class="btn o" onclick="window.print()">Print (computer)</button></div><div class="cqbox noprint" id="qfile">'+qfileHtml(no,d.ver,d.file,d.mobile,d.customer)+'</div>'+d.html}).catch(err)}
+function waLink(mobile,customer){var m=String(mobile||'').replace(/\D/g,'').slice(-10);if(m.length!==10)return '';
+  return 'https://wa.me/91'+m+'?text='+encodeURIComponent('Namaste '+(customer||'')+', Navi Energy taraf thi tamaru solar quotation PDF mokalu chhu.')}
+/* v1.10 GitHub: PDF phone ma aave (download / share). Koi link nahi. */
+S.pdf={};
+function b64Blob(b64){var bin=atob(b64),n=bin.length,a=new Uint8Array(n);for(var i=0;i<n;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'application/pdf'})}
+function pdfGive(r,mode,text){var blob=b64Blob(r.b64),name=r.name||'Navi Energy.pdf';
+  var f=null;try{f=new File([blob],name,{type:'application/pdf'})}catch(e){}
+  if(mode==='share'&&f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name,text:text||''}).catch(function(e){if(e&&e.name!=='AbortError')pdfDl(blob,name)});return}
+  if(mode==='share')toast('Aa phone/browser ma direct share nathi. PDF download thay che, pachhi WhatsApp ma attach karo.');
+  pdfDl(blob,name)}
+function pdfDl(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000)}
+function qfileHtml(no,ver,f,mobile,customer){var a='\''+esc(no)+'\','+ver+',\''+esc(String(mobile||''))+'\',\''+esc(String(customer||'')).replace(/\\/g,'')+'\'';
+  if(!f)return '<div class="bar"><button class="btn w" onclick="makePdf('+a+',false)">Customer PDF banavo</button><button class="btn o" onclick="custView(\''+esc(no)+'\','+ver+')">Preview</button></div>';
+  var wa=waLink(mobile,customer);
+  return '<div class="bar"><button class="btn w" onclick="qPdf('+a+',\'share\')">WhatsApp / share</button><button class="btn o" onclick="qPdf('+a+',\'dl\')">PDF download</button>'+(wa?'<a class="btn o" target="_blank" href="'+esc(wa)+'">Customer chat kholo</a>':'')+
+   '<button class="btn o" onclick="custView(\''+esc(no)+'\','+ver+')">Preview</button><button class="btn o" onclick="makePdf('+a+',true)">Navi PDF</button></div><div class="mu">PDF: '+esc(f.date)+'. Share ma WhatsApp pasand karo; computer par download thay.</div>'}
+function qPdf(no,ver,mobile,customer,mode){var k=no+'|'+ver,txt='Namaste '+(customer||'')+', Navi Energy taraf thi tamaru solar quotation.';
+  if(S.pdf[k])return pdfGive(S.pdf[k],mode,txt);toast('PDF aave che...');
+  call('apiQuotePdf',S.token,no,ver,false,true).then(function(r){S.pdf[k]=r;pdfGive(r,mode,txt)}).catch(err)}
+function makePdf(no,ver,mobile,customer,regen){if(regen&&!confirm('Aa version ni navi PDF banavvi?'))return;delete S.pdf[no+'|'+ver];toast('PDF bane che, 10-20 second...');
+  call('apiQuotePdf',S.token,no,ver,!!regen,true).then(function(r){S.pdf[no+'|'+r.ver]=r;var box=$('qfile');if(box)box.innerHTML=qfileHtml(no,r.ver,{date:r.date},r.mobile||mobile,r.customer||customer);
+   toast(r.created?'PDF bani gai':'Aa version ni PDF pehla thi che')}).catch(err)}
+function listPdf(ev,no){ev.stopPropagation();call('apiQuotePdf',S.token,no,'',false).then(function(r){
+  modal('<h2>'+esc(r.customer||no)+'</h2><div class="mu">'+esc(no)+' Rev '+rev(r.ver)+'</div><div id="qfile">'+qfileHtml(no,r.ver,{date:r.date},r.mobile,r.customer)+'</div>')}).catch(err)}
+function copyTxt(t){if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('Copy thayu')});else prompt('Copy karo',t)}
+
+/* ---------- CHALLAN ---------- */
+function challanList(){call('apiSiteList',S.token).then(function(r){var canMake=role()==='ADMIN'||role()==='STORE';
+  var pend=r.filter(function(x){return x.pending>0}).length;
+  var h='<div class="card"><h2>Dispatch &amp; challan</h2><p class="mu">Dar FINAL quote = ek site. Challan = Delivery 1, 2, 3. Baki item site kholo etle dekhay; emathi select kari ne aaglo challan bane.</p><div class="kpis">'+kpi(r.length,'Sites')+kpi(pend,'Delivery baki')+kpi(r.length-pend,'Puri delivery')+kpi(r.reduce(function(a,x){return a+(x.monthDeliveries||0)},0),'Aa mahine challan')+'</div></div><div class="list">'+
+   r.map(function(q){var st=q.pending>0?'<span class="chip p">Baki '+q.pending+' item</span>':(q.done?'<span class="chip f">Kaam puru</span>':'<span class="chip f">Puri delivery</span>');
+    return '<div class="it" onclick="'+(canMake?'challanDraft':'openQuote')+'(\''+esc(q.quoteNo)+'\')"><div class="a"><span>'+esc(q.customer)+'</span>'+st+'</div><div class="b">'+esc(q.quoteNo)+' · '+nf(q.kW)+' kW · '+(q.deliveries?q.deliveries+' delivery thai'+(q.lastDate?' (chhelli '+esc(q.lastDate)+')':''):'haji koi delivery nahi')+' · '+(q.items-q.pending)+'/'+q.items+' item gai</div></div>'}).join('')+'</div>';
+  $('app').innerHTML=h}).catch(err)}
+function markDone(no){if(!confirm('Aa site nu installation / kaam puru thayu? Pachhi final payment levanu thashe.'))return;call('apiMarkDone',S.token,no,'').then(function(){toast('Kaam puru lakhyu');challanDraft(no)}).catch(err)}
+function challanDraft(no,wires){S.extras=[];call('apiChallanDraft',S.token,no,{includeWires:!!wires}).then(function(d){S.cd=d;var bad=d.checks.filter(function(c){return !c.ok});
+  var nx=d.deliveries.length+1,pl=d.lines.map(function(l,i){l._i=i;return l}).filter(function(l){return l.pending>0});
+  var h='<div class="bar noprint"><button class="btn o" onclick="go(\'challan\')">Pachha</button></div><div class="card"><h2>'+esc(d.quote.customer)+'</h2><div class="mu">'+esc(d.quote.quoteNo)+' FINAL Rev '+rev(d.quote.finalVer)+' · '+esc(d.quote.address)+(d.quote.mobile?' · '+esc(d.quote.mobile):'')+'</div>'+
+   '<h3>Delivery thayeli ('+d.deliveries.length+')</h3>'+(d.deliveries.length?'<div class="list">'+d.deliveries.map(function(x){return '<div class="it" onclick="challanPrint(\''+esc(x.no)+'\')"><div class="a"><span>Delivery '+x.n+'</span><span class="chip f">'+x.items+' item</span></div><div class="b">'+esc(x.no)+' · '+esc(x.date)+(x.vehicle?' · '+esc(x.vehicle):'')+'</div></div>'}).join('')+'</div>':'<p class="mu">Haji koi delivery nathi.</p>')+'</div>';
+  h+='<div class="card"><h3>Baki item ('+pl.length+')</h3>'+(pl.length?'':'<div class="msg ok">Badhi item aa site par pahonchi gai.</div>'+(d.quote.done?'<div class="msg ok">Kaam puru: '+esc(d.quote.done)+'. Have final payment.</div>':(d.deliveries.length?'<div class="bar"><button class="btn" onclick="markDone(\''+esc(d.quote.quoteNo)+'\')">Kaam puru thayu (installation)</button></div>':'')))+
+   '<label><input type="checkbox" style="width:auto" '+(d.includeWires?'checked':'')+' onchange="challanDraft(\''+esc(d.quote.quoteNo)+'\',this.checked)"> Wire pan batavo ('+d.wireCount+' line; normally contractor ne alag)</label>'+
+   (pl.length?'<div class="bar"><button class="btn o s" onclick="issueAll(true)">Badhu select</button><button class="btn o s" onclick="issueAll(false)">Panel + inverter vagar</button><button class="btn o s" onclick="issueNone()">Kai nahi</button></div><table><tr><th style="width:34px"></th><th>Code / item</th><th class="n">Baki</th><th class="n">Aa delivery</th></tr>'+
+   pl.map(function(l,k){var i=l._i,hd=(k===0||pl[k-1].cat!==l.cat)?'<tr><td colspan="4" style="color:var(--g3);font-weight:700;background:var(--g2)">'+esc(l.cat||'')+'</td></tr>':'';return hd+'<tr><td><input type="checkbox" id="ck'+i+'" style="width:22px;height:22px" checked></td><td><b>'+esc(l.sku||'—')+'</b><div>'+esc(l.stockName||l.item)+'</div><div class="mu">BOM '+nf(l.bom)+' '+esc(l.unit)+(l.issued?' · gayu '+nf(l.issued):'')+'</div>'+(l.half?'<span class="chip p">adhu qty</span>':'')+'</td><td class="n">'+nf(l.pending)+'</td><td class="n" style="width:110px"><input id="iq'+i+'" type="number" inputmode="decimal" step="any" value="'+l.pending+'" style="padding:7px"><input id="ir'+i+'" placeholder="karan (vadhare hoy to)" style="padding:6px;margin-top:4px;font-size:12px"></td></tr>'}).join('')+'</table><p class="mu">Tick karel item j aa delivery ma jashe. Qty ochhi lakho to baki item aagli delivery mate rahe.</p>':'')+
+   '<h3>Extra item (karan sathe)</h3><div id="exl"></div><button class="btn o s" onclick="extraForm()">+ Extra item</button></div>';
+  h+='<div class="card"><h3>Delivery '+nx+' challan</h3><div class="row"><div><label>Vehicle no</label><input id="cveh"></div><div><label>Site</label><input id="csite" value="'+esc(d.quote.address)+'"></div></div>'+
+   '<div class="mu">Customer mobile: <b>'+esc(d.quote.mobile||'-')+'</b> (challan par chhapashe)</div>'+
+   '<label>Google Maps location link (optional)</label><input id="cmap" placeholder="Maps app ma Share > Copy link, ahi paste karo"><div class="mu">Khali hoy to address parthi Maps link banshe.</div><label>Note</label><input id="cnote">'+
+   (d.pay?'<div class="msg w" style="margin-top:10px"><label><input type="checkbox" id="povr" style="width:auto"> Payment baki chhata challan banavo</label><input id="preason" placeholder="Karan (farajiyat jo payment ochhu hoy), dakhla: customer kale NEFT karshe"><div class="mu">Payment ochhu hoy to j joie. Karan challan ane audit ma lakhashe.</div></div>':'')+
+   '<h3>Checks</h3>'+d.checks.map(function(c){return '<div class="chk"><i style="color:'+(c.ok?'var(--g)':c.payment?'var(--amb)':'var(--red)')+'">'+(c.ok?'✓':c.payment?'!':'✕')+'</i><span>'+esc(c.text)+'</span></div>'}).join('')+
+   '<div class="bar"><button class="btn w" '+(bad.filter(function(c){return !c.payment}).length?'disabled':'')+' onclick="makeChallan()">Delivery '+nx+' challan banavo</button></div></div>';
+  $('app').innerHTML=h}).catch(err)}
+function extraForm(){modal('<h2>Extra item</h2><label>NE Stock ma shodho</label><input id="ss" placeholder="naam / code" oninput="stockSearch(this.value,\'pickExtra\')"><div id="ssr" class="list"></div>')}
+function stockSearch(q,cb){if(q.length<2)return;call('apiSearchStock',S.token,q).then(function(r){$('ssr').innerHTML=r.map(function(s){return '<div class="it" onclick="'+cb+'(\''+esc(s.sku)+'\',\''+esc(s.name).replace(/'/g,'')+'\',\''+esc(s.unit)+'\')"><div class="a"><span>'+esc(s.sku)+'</span><span class="chip">'+esc(s.unit)+'</span></div><div class="b">'+esc(s.name)+'</div></div>'}).join('')})}
+function pickExtra(sku,name,unit){var qty=prompt(name+' qty ('+unit+')?');if(!qty)return;var why=prompt('Karan (farajiyat)?');if(!why)return toast('Karan vagar extra nahi','e');S.extras.push({sku:sku,name:name,qty:qty,reason:why});closeModal();
+  $('exl').innerHTML=S.extras.map(function(x,i){return '<div class="chk"><span>'+esc(x.sku)+' '+esc(x.name)+' · '+esc(x.qty)+' · '+esc(x.reason)+'</span> <a href="#" onclick="S.extras.splice('+i+',1);this.parentNode.remove();return false">x</a></div>'}).join('')}
+function issueAll(major){S.cd.lines.forEach(function(l,i){var c=$('ck'+i),el=$('iq'+i);if(!c)return;var on=major||!l.major;c.checked=on;if(el)el.value=l.pending})}
+function issueNone(){S.cd.lines.forEach(function(l,i){var c=$('ck'+i);if(c)c.checked=false})}
+function makeChallan(){var d=S.cd,issue=d.lines.map(function(l,i){var c=$('ck'+i);return {key:l.key,sku:l.sku,qty:c&&c.checked?v('iq'+i):0,reason:c?v('ir'+i):''}});
+  var n=issue.filter(function(x){return Number(x.qty)>0}).length+S.extras.length;if(!n){toast('Koi item select nathi','e');return}
+  if(!confirm('Delivery '+(d.deliveries.length+1)+' challan banavvo? '+n+' item, date = aaj ni.'))return;
+  call('apiCreateChallan',S.token,d.quote.quoteNo,issue,S.extras.map(function(x){return {sku:x.sku,qty:x.qty,reason:x.reason}}),{vehicle:v('cveh'),site:v('csite'),note:v('cnote'),map:v('cmap'),includeWires:!!d.includeWires,payOverride:$('povr')?$('povr').checked:false,payReason:v('preason')})
+   .then(function(no){toast('Challan '+no+' banyu');challanPrint(no)}).catch(err)}
+function challanPrint(no){call('apiChallanHtml',S.token,no).then(function(d){S.ch=d;
+  $('app').innerHTML='<div class="bar noprint"><button class="btn o" onclick="go(\'challan\')">Pachha</button><button class="btn o" onclick="window.print()">Print (computer)</button>'+'</div><div class="cqbox noprint" id="chfile">'+chfileHtml(no,d.file)+'</div>'+d.html}).catch(err)}
+function chfileHtml(no,f){var a='\''+esc(no)+'\'';if(!f)return '<div class="bar"><button class="btn w" onclick="makeChPdf('+a+',false)">Challan PDF banavo (print / share)</button></div>';
+  return '<div class="bar"><button class="btn w" onclick="chPdf('+a+',\'share\')">WhatsApp / share</button><button class="btn o" onclick="chPdf('+a+',\'dl\')">PDF download</button><button class="btn o" onclick="makeChPdf('+a+',true)">Navi PDF</button></div><div class="mu">PDF: '+esc(f.date)+'</div>'}
+function chPdf(no,mode){var k='CH|'+no;if(S.pdf[k])return pdfGive(S.pdf[k],mode,'Delivery challan '+no);toast('PDF aave che...');
+  call('apiChallanPdf',S.token,no,false,true).then(function(r){S.pdf[k]=r;pdfGive(r,mode,'Delivery challan '+no)}).catch(err)}
+function makeChPdf(no,regen){toast('PDF bane che...');delete S.pdf['CH|'+no];call('apiChallanPdf',S.token,no,!!regen,true).then(function(r){S.pdf['CH|'+no]=r;$('chfile').innerHTML=chfileHtml(no,{date:r.date});toast('Challan PDF taiyar')}).catch(err)}
+
+/* ---------- SALES RATE REQUEST ---------- */
+function rateReq(){var b=S.boot;var opts=b.panels.filter(function(p){return String(p.active).toUpperCase()!=='NO'}).map(function(p){return ['Panels|'+p.id,'Panel ₹/W: '+p.id]}).concat(b.requestable.map(function(k){return ['Items|'+k,k]}));
+  var h='<div class="card"><h2>Navo rate (admin approve kare pachhi laagu)</h2><label>Item</label><select id="rk">'+opts.map(function(o){return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'}).join('')+'</select>'+
+  '<label>Navo rate ₹ (panel mate ₹ per W)</label><input id="rv" type="number" inputmode="decimal" step="any"><label>Karan / source (supplier, date)</label><input id="rr"><div class="bar"><button class="btn w" onclick="sendReq()">Request moklo</button></div></div><div class="card"><h3>Mari requests</h3><div id="rl"></div></div>';
+  $('app').innerHTML=h;loadReqs('rl',false)}
+function sendReq(){var p=v('rk').split('|');call('apiRequestRate',S.token,p[0],p.slice(1).join('|'),v('rv'),v('rr')).then(function(){toast('Request moklai');rateReq()}).catch(err)}
+function loadReqs(el,adminView){call('apiListRequests',S.token).then(function(l){$(el).innerHTML=l.length?'<table><tr><th>Item</th><th class="n">Juno</th><th class="n">Navo</th><th></th></tr>'+l.map(function(r){return '<tr><td>'+esc(r.Key)+'<div class="mu">'+esc(String(r.Date).slice(0,16))+' · '+esc(r.By)+(r.Reason?' · '+esc(r.Reason):'')+'</div></td><td class="n">'+nf(r.Old_Rate)+'</td><td class="n"><b>'+nf(r.New_Rate)+'</b></td><td>'+
+  (adminView&&r.Status==='PENDING'?'<button class="btn s" onclick="decide(\''+esc(r.Req_ID)+'\',true)">OK</button> <button class="btn s r" onclick="decide(\''+esc(r.Req_ID)+'\',false)">Na</button>':'<span class="chip '+(r.Status==='APPROVED'?'f':r.Status==='REJECTED'?'x':'p')+'">'+esc(r.Status)+'</span>')+'</td></tr>'}).join('')+'</table>':'<p class="mu">Koi request nathi.</p>'}).catch(err)}
+function decide(id,ok){call('apiDecideRequest',S.token,id,ok).then(function(){toast(ok?'Approve: rate badlayo':'Reject');admin('req')}).catch(err)}
+
+/* ---------- PANEL RATE (brand x 2 watt range) ---------- */
+function panelRates(){call('apiPanelRates',S.token).then(function(d){var ad=role()==='ADMIN';
+  var cell=function(b,k,band){var c=b.cells[k];if(!c)return '<td class="n mu">-</td>';var t=k.split('_')[0];
+    return '<td class="n"'+(ad?' onclick="setPR(\''+esc(b.brand)+'\',\''+t+'\',\''+band+'\','+(c.rate||0)+')" style="cursor:pointer"':'')+'><b>'+(c.mixed?'<span class="chip x">alag alag</span>':'₹'+nf(c.rate))+'</b><div class="mu">'+esc(c.wps.join(', '))+'</div></td>'};
+  var h='<div class="card"><h2>Panel rate (₹ per Wp)</h2><div class="mu">Ek brand na be j rate: '+d.split+' Wp thi nani watt ane '+d.split+' Wp thi moti watt. Panel no bhav = rate x Wp. '+(ad?'Rate upar tap karo badalva.':'')+'</div>'+
+   '<table><tr><th>Brand</th><th class="n">DCR nani</th><th class="n">DCR moti</th><th class="n">NDCR nani</th><th class="n">NDCR moti</th></tr>'+
+   d.brands.map(function(b){return '<tr><td><b>'+esc(b.brand)+'</b><div class="mu">'+(b.frame?esc(b.frame)+' mm':'')+'</div></td>'+cell(b,'DCR_LOW','LOW')+cell(b,'DCR_HIGH','HIGH')+cell(b,'NDCR_LOW','LOW')+cell(b,'NDCR_HIGH','HIGH')+'</tr>'}).join('')+'</table>'+
+   '<div class="mu">Navi watt (dakhla 580) umervi hoy to Admin → Panels ma row umero ane rate khali rakho: e range no rate aapoaap lagshe.</div></div>';
+  ($('adm')||$('app')).innerHTML=h}).catch(err)}
+function setPR(brand,type,band,cur){var r=prompt(brand+' '+type+' '+(band==='LOW'?'nani':'moti')+' watt: navo rate ₹/Wp',cur||'');if(!r)return;
+  call('apiSetPanelRate',S.token,brand,type,band,r).then(function(n){toast(n+' panel no rate badlayo');panelRates()}).catch(err)}
+
+/* ---------- ADMIN ---------- */
+function admin(tab){tab=tab||S.atab||'req';S.atab=tab;var tabs=[['req','Requests'],['prate','Panel rate'],['pkg','Package'],['sku','Code baki'],['Panels','Panels'],['Inverters','Inverters'],['Items','Items'],['Boxes','DB box'],['Rules','Rules'],['Settings','Settings'],['users','Users']];
+  var h='<div class="card" style="padding:8px"><div style="display:flex;gap:6px;overflow-x:auto">'+tabs.map(function(t){return '<button class="btn s '+(t[0]===tab?'':'o')+'" onclick="admin(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div></div><div id="adm"></div>';
+  $('app').innerHTML=h;
+  if(tab==='req'){$('adm').innerHTML='<div class="card"><h2>Rate requests</h2><div id="rl"></div></div>';loadReqs('rl',true)}
+  else if(tab==='pkg')packages();else if(tab==='prate')panelRates();
+  else if(tab==='sku')skuGaps();else if(tab==='users')users();else adminTable(tab)}
+function adminTable(t){call('apiAdminTable',S.token,t).then(function(d){S.at={t:t,d:d};var keyF=d.header[0];
+  var h='<div class="card"><input placeholder="Shodho" oninput="filterAt(this.value)" id="atq"><div class="mu" style="margin-top:6px">Row upar tap karo edit mate. Rate badlo etle rate date aaj ni thay ane log ma jay.</div></div><div class="list" id="atl"></div>';
+  if(['Panels','Inverters','Items'].indexOf(t)>=0)h='<div class="bar"><button class="btn s" onclick="addRow()">+ Navi row</button></div>'+h;
+  $('adm').innerHTML=h;filterAt('')}).catch(err)}
+function filterAt(q){var d=S.at.d,t=S.at.t;q=q.toLowerCase();$('atl').innerHTML=d.rows.filter(function(r){return JSON.stringify(r).toLowerCase().indexOf(q)>=0}).map(function(r,i){
+  var rate=r.Rate_per_W!==undefined?r.Rate_per_W+' ₹/W':r.Rate!==undefined?r.Rate:r.Value!==undefined?r.Value:(r.Std_Rate+' / '+r.Prem_Rate);
+  var sku=r.SKU!==undefined?r.SKU:r.Std_SKU;var miss=(t==='Items'&&r.Group!=='Labour'&&r.Group!=='Base'&&!r.SKU)||((t==='Panels'||t==='Inverters')&&!r.SKU)||(t==='Boxes'&&(!r.Std_SKU||!r.Prem_SKU));
+  return '<div class="it" onclick="editRow(\''+esc(r._key).replace(/'/g,"\\'")+'\')"><div class="a"><span>'+esc(r._key)+'</span><span>'+esc(rate===''?'—':rate)+'</span></div><div class="b">'+(r.Rate_Date?'rate '+esc(r.Rate_Date)+' · ':'')+(sku?esc(sku):'')+(miss?' <span class="chip x">code nathi</span>':'')+(r.Active==='NO'?' <span class="chip">inactive</span>':'')+(r.Note?' · '+esc(r.Note):'')+'</div></div>'}).join('')}
+var EDITABLE={Panels:['Brand','Wp','Type','Frame_mm','Voc','Rate_per_W','SKU','Active','Note'],Inverters:['Brand','Rule_Group','kW','Phase','Max_DC_V','Rate','SKU','Active','Note'],Boxes:['Std_Rate','Prem_Rate','Std_SKU','Prem_SKU','Note'],
+ Items:['Spec','Unit','Rate','Rate_From','Kg_Per_Unit','Group','Sales_Request','SKU','Stock_Unit','Stock_Factor','Note'],Rules:['Value','Note'],Settings:['Value','Note']};
+function editRow(key){var t=S.at.t,r=S.at.d.rows.filter(function(x){return String(x._key)===key})[0];if(!r)return;S.er=r;
+  modal('<h2>'+esc(key)+'</h2>'+EDITABLE[t].map(function(f){return '<label>'+f+'</label><div class="row"><input id="ef_'+f+'" value="'+esc(r[f])+'">'+(/SKU$/.test(f)?'<button class="btn o s" style="flex:0 0 auto" onclick="skuPick(\''+f+'\')">Shodho</button>':'')+'</div>'}).join('')+
+  '<div class="bar"><button class="btn w" onclick="saveRow()">Save</button></div>')}
+function skuPick(f){S.skuField=f;$('modal').querySelector('.box').insertAdjacentHTML('beforeend','<label>NE Stock shodho</label><input oninput="stockSearch(this.value,\'skuSet\')"><div id="ssr" class="list"></div>')}
+function skuSet(sku){$('ef_'+S.skuField).value=sku;$('ssr').innerHTML=''}
+function saveRow(){var t=S.at.t,r=S.er,ch=EDITABLE[t].filter(function(f){return String(r[f]===undefined?'':r[f])!==v('ef_'+f)});if(!ch.length)return closeModal();
+  ch.reduce(function(p,f){return p.then(function(){return call('apiAdminSet',S.token,t,r._key,f,v('ef_'+f))})},Promise.resolve()).then(function(){closeModal();toast(ch.length+' field save');adminTable(t)}).catch(err)}
+function addRow(){var t=S.at.t,h=S.at.d.header.filter(function(f){return f!=='Rate_Date'});modal('<h2>Navi row: '+t+'</h2>'+h.map(function(f){return '<label>'+f+'</label><input id="nf_'+f+'">'}).join('')+'<div class="bar"><button class="btn w" onclick="saveNew()">Save</button></div>')}
+function saveNew(){var t=S.at.t,o={};S.at.d.header.forEach(function(f){var el=$('nf_'+f);if(el&&el.value!=='')o[f]=el.value.trim()});call('apiAdminAddRow',S.token,t,o).then(function(){closeModal();toast('Row umeri');adminTable(t)}).catch(err)}
+function packages(){call('apiPackages',S.token).then(function(l){S.pk=l;var g='';
+  var h='<div class="card"><h2>Package ma kai items</h2><p class="mu">Tick = aa item te package na quote ma aave. Variant (MC4, conduit, saddle/clamp, labour) ma ek package mate ek j tick rakho.</p><table><tr><th>Item</th><th class="n">Standard</th><th class="n">Premium</th></tr>';
+  l.forEach(function(r,i){if(r.group!==g){g=r.group;h+='<tr><td colspan="3" style="color:var(--g3);font-weight:700">'+esc(g)+'</td></tr>'}
+   h+='<tr><td>'+esc(r.key)+'</td><td class="n"><input type="checkbox" style="width:22px;height:22px" '+(r.std?'checked':'')+(role()==='ADMIN'?' onchange="setPkg('+i+',\'Standard\',this)"':' disabled')+'></td><td class="n"><input type="checkbox" style="width:22px;height:22px" '+(r.prem?'checked':'')+(role()==='ADMIN'?' onchange="setPkg('+i+',\'Premium\',this)"':' disabled')+'></td></tr>'});
+  (S.atab==='pkg'&&$('adm')?$('adm'):$('app')).innerHTML=h+'</table></div>'}).catch(err)}
+function setPkg(i,p,el){var r=S.pk[i];el.disabled=true;call('apiSetPackage',S.token,r.key,p,el.checked).then(function(){el.disabled=false;toast(r.key+': '+p+' '+(el.checked?'ma umeryu':'mathi kadhyu'))}).catch(function(e){el.checked=!el.checked;el.disabled=false;err(e)})}
+function skuGaps(){call('apiSkuGaps',S.token).then(function(l){S.gaps=l;$('adm').innerHTML='<div class="card"><h2>NE Stock code baki ('+l.length+')</h2><p class="mu">Aa items quote ma aave to challan nahi bane. Tap karo ane code select karo.</p></div><div class="list">'+
+  l.map(function(g,i){return '<div class="it" onclick="gapPick('+i+')"><div class="a"><span>'+esc(g.label||g.key)+'</span><span class="chip x">'+esc(g.field)+'</span></div><div class="b">'+esc(g.table)+'</div></div>'}).join('')+'</div>'}).catch(err)}
+function gapPick(i){var g=S.gaps[i];S.gap=g;if(g.field==='Stock_Factor'){var f=prompt(g.label+'\n1 quote unit = ketla stock unit? (number)');if(!f)return;call('apiAdminSet',S.token,g.table,g.key,'Stock_Factor',f).then(function(){toast('Save');skuGaps()}).catch(err);return}
+  modal('<h2>'+esc(g.label||g.key)+'</h2><label>NE Stock shodho</label><input oninput="stockSearch(this.value,\'gapSet\')" autofocus><div id="ssr" class="list"></div>')}
+function gapSet(sku,name,unit){var g=S.gap;if(!confirm(g.key+' = '+sku+' '+name+' ?'))return;call('apiAdminSet',S.token,g.table,g.key,g.field,sku).then(function(){closeModal();toast('Code save');skuGaps()}).catch(err)}
+function users(){call('apiUsers',S.token).then(function(l){$('adm').innerHTML='<div class="card"><h2>Users</h2><table><tr><th>Naam</th><th>Role</th><th></th></tr>'+l.map(function(u){return '<tr><td>'+esc(u.name)+'<div class="mu">'+esc(u.id)+(u.hasPin?'':' · PIN nathi')+(u.devices?' · '+u.devices+' phone ma login':'')+'</div></td><td>'+esc(u.role)+(u.active==='NO'?' (off)':'')+'</td><td><button class="btn o s" onclick=\'userForm('+JSON.stringify(u).replace(/'/g,"")+')\'>Edit</button>'+(u.devices?' <button class="btn o s" onclick="revokeU(\''+esc(u.id)+'\',\''+esc(u.name).replace(/'/g,'')+'\')">Logout badhe</button>':'')+'</td></tr>'}).join('')+'</table><div class="bar"><button class="btn" onclick="userForm({})">+ Navo user</button></div></div>'}).catch(err)}
+function userForm(u){modal('<h2>'+(u.id?'Edit '+esc(u.name):'Navo user')+'</h2><label>Naam</label><input id="un" value="'+esc(u.name||'')+'"><label>Role</label><select id="ur">'+['SALES','ACCOUNTS','STORE','ADMIN'].map(function(r){return '<option'+(u.role===r?' selected':'')+'>'+r+'</option>'}).join('')+'</select><label>Active</label><select id="ua"><option>YES</option><option'+(u.active==='NO'?' selected':'')+'>NO</option></select><label>'+(u.id?'Navo PIN (khali = same)':'PIN (4-8 digit)')+'</label><input id="up" type="password" inputmode="numeric"><div class="bar"><button class="btn w" onclick="saveUser(\''+esc(u.id||'')+'\')">Save</button></div>')}
+function revokeU(id,name){if(!confirm(name+' ne badha phone / computer mathi logout karvu? Pachhi PIN thi fari login karvu padshe.'))return;call('apiRevokeUser',S.token,id).then(function(n){toast(n+' device mathi logout');users()}).catch(err)}
+function saveUser(id){call('apiSaveUser',S.token,{id:id,name:v('un'),role:v('ur'),active:v('ua'),pin:v('up')}).then(function(){closeModal();toast('User save');users()}).catch(err)}
+
+start();
+</script>
+</body>
+</html>
