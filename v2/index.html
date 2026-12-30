@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202612301338"></script>
+<script src="config.js?v=202612301340"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202612301338';
+  var BUILD='202612301340';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -190,6 +190,9 @@ details.bx2[open]>summary{margin-bottom:8px}
  .modal{align-items:center}.modal .box{border-radius:16px;max-height:84vh}
 }
 @media(min-width:1400px){#ql,.cdg{grid-template-columns:repeat(3,1fr)}}
+.chips::-webkit-scrollbar{display:none}.chips{scrollbar-width:none}.chips.wr{flex-wrap:wrap;overflow:visible}
+@media(max-width:899px){.vs{display:flex;overflow-x:auto;scrollbar-width:none}.vs::-webkit-scrollbar{display:none}.vs .tl{flex:0 0 104px}}
+@media(min-width:900px){#app>.card,#app>.bar,#app>.msg{max-width:860px}}
 </style>
 </head>
 <body>
@@ -762,7 +765,7 @@ function openQuote(no,ver){call('apiGetQuote',S.token,no,ver||'').then(function(
   var nx=nextStep(d);
   if(nx)h+=nx.a?'<button class="btn w big1" onclick="'+nx.a+'">'+esc(nx.t)+'</button>':'<div class="msg '+(nx.tone==='info'?'ok':'')+'">'+esc(nx.t)+'</div>';
   var mo=moreActs(d).filter(function(x){return !nx||x[1]!==nx.a});
-  if(mo.length)h+='<div class="chips" style="margin-top:8px">'+mo.map(function(x){return '<button class="cp" onclick="'+x[1]+'">'+esc(x[0])+'</button>'}).join('')+'</div>';
+  if(mo.length)h+='<div class="chips wr" style="margin-top:8px">'+mo.map(function(x){return '<button class="cp" onclick="'+x[1]+'">'+esc(x[0])+'</button>'}).join('')+'</div>';
   h+='</div>';
   var tabs=[['quote','Quotation']];if(r!=='STORE')tabs.push(['pay','Payment']);if(q.status==='FINAL')tabs.push(['del','Delivery']);tabs.push(['bom','Material']);if(d.stage&&d.stage.followups.length)tabs.push(['fu','Follow-up']);
   if(!tabs.some(function(t){return t[0]===S.ptab}))S.ptab=tabs[0][0];
