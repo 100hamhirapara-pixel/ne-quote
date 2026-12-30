@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202612301406"></script>
+<script src="config.js?v=202612301408"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202612301406';
+  var BUILD='202612301408';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -963,7 +963,7 @@ track=function(st,q){if(!st)return '';var g=S.stg&&S.stg.final&&S.cur&&S.cur.quo
   var t='<div class="trk sc2">'+all.map(function(x,i){var c=x[1]?'d':(i>0&&g.next.indexOf(x[0])>=0?'c':'');return '<div class="tk '+c+'"><i>'+(x[1]?'✓':i)+'</i><span>'+esc(x[0])+(x[1]?'<br><small>'+dshort(x[1])+'</small>':'')+'</span></div>'}).join('')+'</div>';
   var nx=g.next[0],w=g.lastDate?Math.round((Date.now()+5.5*3600e3-new Date(g.lastDate+'T00:00:00Z').getTime())/864e5):null;
   return t+'<div class="now">Hamna: <b>'+esc(g.last||'Confirm')+'</b>'+(g.lastDate?' ('+dshort(g.lastDate)+')':'')+(nx?' · aagal: <b>'+esc(nx)+'</b> '+waitChip(w):' · badha stage puru ✓')+'</div>'+
-   '<div class="mu" style="margin-top:2px">Material: '+esc(st.now)+'</div>'};
+   '<div class="mu" style="margin-top:2px">Paisa / maal: '+esc(st.now)+'</div>'};
 var nextStep0=nextStep;
 nextStep=function(d){var q=d.quote,r=role();if(q.status!=='FINAL'||!S.stg)return nextStep0(d);
   var g=S.stg,no=esc(q.quoteNo),nx=g.next[0],dk={};(d.stage?d.stage.steps:[]).forEach(function(x){dk[x.k]=x.done});
