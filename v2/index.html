@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202612301332"></script>
+<script src="config.js?v=202612301338"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202612301332';
+  var BUILD='202612301338';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -173,6 +173,23 @@ details.bx2[open]>summary{margin-bottom:8px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gt{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px 12px;text-align:left;cursor:pointer;color:var(--tx)}
 .gt b{display:block;font-size:15px}.gt span{font-size:12px;color:var(--mu)}
 @media(min-width:700px){.vs{grid-template-columns:repeat(5,1fr)}.grid{grid-template-columns:repeat(3,1fr)}}
+/* ===== PC / tablet (30 Dec, Soham: mobile ane PC banne) ===== */
+@media(min-width:900px){
+ body{font-size:15px}
+ header{padding:10px 20px 10px 236px}
+ nav{top:0;bottom:0;right:auto;width:216px;flex-direction:column;border-top:0;border-right:1px solid var(--bd);padding:64px 10px 10px;gap:4px;background:#fff;z-index:7}
+ nav:before{content:'NE Quote';position:absolute;top:0;left:0;right:0;height:56px;display:flex;align-items:center;padding-left:18px;background:var(--g);color:#fff;font-weight:800;font-size:17px}
+ nav button{flex:0 0 auto;display:flex;align-items:center;gap:12px;text-align:left;padding:11px 12px;border-radius:10px;font-size:14px}
+ nav button b{display:inline;font-size:18px;width:22px;text-align:center}
+ main{max-width:1180px;margin:0 0 0 216px;padding:18px 24px 40px}
+ .big1{max-width:340px}
+ #ql,.cdg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}#ql>.mu{grid-column:1/-1}#ql .cd,.cdg .cd{margin:0}
+ .pwrap{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}.pwrap .pc{position:sticky;top:72px}
+ .vs{grid-template-columns:repeat(5,1fr)}.grid{grid-template-columns:repeat(4,1fr)}
+ .twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+ .modal{align-items:center}.modal .box{border-radius:16px;max-height:84vh}
+}
+@media(min-width:1400px){#ql,.cdg{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -672,10 +689,10 @@ function today(){var r=role(),isA=r==='ADMIN';$('app').innerHTML='<div class="em
    apr.forEach(function(x){todo+=row2('Approval: '+x.customer,x.quoteNo+' · Rev '+rev(x.ver)+' · '+x.sales,'openP(\''+esc(x.quoteNo)+'\','+Number(x.ver)+')','Jovo','warn')});
    if(d.pendingRates)todo+=row2(d.pendingRates+' rate request','Sales e rate badlva kahyu che',"go('admin','req')",'Jovo','warn');
    if(isA&&dc&&dc.items)dc.items.filter(function(x){return x.lvl==='e'}).slice(0,6).forEach(function(x){todo+=row2(x.customer||x.quoteNo,x.text,'openP(\''+esc(x.quoteNo)+'\')','Kholo','bad')});
-   h+=sec('Karvanu'+(todo?'':' <span class="chip f">OK</span>'),todo||empty('Hamna koi approval ke bhul nathi.'));
+   h+='<div class="twocol">'+sec('Karvanu'+(todo?'':' <span class="chip f">OK</span>'),todo||empty('Hamna koi approval ke bhul nathi.'));
    // aaje follow-up
    var fuH=fuDue.length?fuDue.map(fuCard).join(''):empty('Aaje koi follow-up baki nathi.');
-   h+=sec('Aaje follow-up <span class="chip '+(fuDue.length?'p':'f')+'">'+fuDue.length+'</span>',fuH,'<a class="lk" href="#" onclick="quotes({open:1});return false">Badha chalu ('+(d.openCount||0)+')</a>');
+   h+=sec('Aaje follow-up <span class="chip '+(fuDue.length?'p':'f')+'">'+fuDue.length+'</span>',fuH,'<a class="lk" href="#" onclick="quotes({open:1});return false">Badha chalu ('+(d.openCount||0)+')</a>')+'</div>';
    // aankda (bandh)
    var money=d.m.value!==null;
    h+='<details class="bx2"><summary>Aa mahina na aankda · '+esc(d.month)+'</summary><div class="kpis">'+kpi(d.m.quotes,'Quotation')+kpi(d.m.final,'Order')+kpi(nf(d.m.kW)+' kW','Quotation kW')+kpi(nf(d.m.finalKw)+' kW','Order kW')+(money?kpi(rsK(d.m.value),'Quotation ₹')+kpi(rsK(d.m.finalValue),'Order ₹'):'')+'</div><div class="mu" style="margin-top:6px">Conversion '+d.m.conv+'% · '+esc(d.fy)+': '+d.y.final+' order, '+nf(d.y.finalKw)+' kW'+(money?', '+rsK(d.y.finalValue):'')+'</div>'+
@@ -715,7 +732,8 @@ function nextStep(d){var q=d.quote,r=role(),k=d.stage?d.stage.nowKey:'',no=esc(q
   if(q.status==='LOST')return (r==='ADMIN'||r==='SALES')?B('Follow-up thi fari kholo','fuForm(\''+no+'\')'):null;
   if(q.status==='APPROVAL')return r==='ADMIN'&&Number(q.pendingVer)===Number(d.ver)?B('Approve karine order confirm','approve(\''+no+'\','+d.ver+')'):{t:'Admin approval baki che',a:'',tone:'info'};
   if(q.status!=='FINAL'){if(S.boot.finalRoles.indexOf(r)>=0&&q.status==='DRAFT')return B(needAp&&r!=='ADMIN'?'Approval mate moklo':'Order confirm karo','termsForm(\''+no+'\','+d.ver+')');return null}
-  var canPay=r==='ADMIN'||r==='ACCOUNTS'||r==='SALES',canCh=r==='ADMIN'||r==='STORE';
+  var canPay=r==='ADMIN'||r==='ACCOUNTS'||r==='SALES',canCh=r==='ADMIN'||r==='STORE',dk={};(d.stage?d.stage.steps:[]).forEach(function(x){dk[x.k]=x.done});
+  if(r==='STORE')return !dk.mat?B('Challan banavo','challanDraft(\''+no+'\')'):(!dk.done?B('Kaam puru lakho','markDone(\''+no+'\')'):{t:'Badhu material gayu, kaam puru ✓',a:'',tone:'info'});
   if(k==='adv')return canPay?B('+ Advance payment','payForm(\''+no+'\')'):(canCh?B('Challan banavo','challanDraft(\''+no+'\')'):null);
   if(k==='d1'||k==='d2'||k==='mat')return canCh?B('Challan banavo','challanDraft(\''+no+'\')'):(canPay?B('+ Payment','payForm(\''+no+'\')'):null);
   if(k==='mid')return canPay?B('+ Payment (structure pachhi)','payForm(\''+no+'\')'):(canCh?B('Challan banavo','challanDraft(\''+no+'\')'):null);
@@ -748,8 +766,8 @@ function openQuote(no,ver){call('apiGetQuote',S.token,no,ver||'').then(function(
   h+='</div>';
   var tabs=[['quote','Quotation']];if(r!=='STORE')tabs.push(['pay','Payment']);if(q.status==='FINAL')tabs.push(['del','Delivery']);tabs.push(['bom','Material']);if(d.stage&&d.stage.followups.length)tabs.push(['fu','Follow-up']);
   if(!tabs.some(function(t){return t[0]===S.ptab}))S.ptab=tabs[0][0];
-  h+='<div class="seg tabs">'+tabs.map(function(t){return '<button class="'+(S.ptab===t[0]?'on':'')+'" onclick="S.ptab=\''+t[0]+'\';pTab()">'+t[1]+'</button>'}).join('')+'</div><div id="ptb"></div>';
-  $('app').innerHTML=h;pTab();window.scrollTo(0,0);
+  h+='<div><div class="seg tabs">'+tabs.map(function(t){return '<button class="'+(S.ptab===t[0]?'on':'')+'" onclick="S.ptab=\''+t[0]+'\';pTab()">'+t[1]+'</button>'}).join('')+'</div><div id="ptb"></div></div>';
+  $('app').innerHTML='<div class="pwrap">'+h+'</div>';pTab();window.scrollTo(0,0);
   if(r!=='STORE'&&d.file&&!S.pdf[q.quoteNo+'|'+d.ver])call('apiQuotePdf',S.token,q.quoteNo,d.ver,false,true).then(function(x){S.pdf[q.quoteNo+'|'+d.ver]=x}).catch(function(){})}).catch(err)}
 function pTab(){var d=S.cur,q=d.quote,r=role(),t=S.ptab,h='';
   [].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.getAttribute('onclick').indexOf("'"+t+"'")>0)});
@@ -778,19 +796,19 @@ function challanList(){hdr('Dispatch',false);var f=S.chF||'pend',canMake=role()=
   call('apiSiteList',S.token).then(function(r){var P=r.filter(function(x){return x.pending>0}),I=r.filter(function(x){return x.pending===0&&!x.done}),D=r.filter(function(x){return x.pending===0&&x.done});
    var L=f==='pend'?P:f==='inst'?I:f==='done'?D:r,mon=r.reduce(function(a,x){return a+(x.monthDeliveries||0)},0);
    var h='<div class="vs">'+tile(P.length,'Delivery baki',f==='pend',"S.chF='pend';challanList()",P.length?'warn':'')+tile(I.length,'Kaam puru baki',f==='inst',"S.chF='inst';challanList()")+tile(D.length,'Puru',f==='done',"S.chF='done';challanList()")+tile(mon,'Aa mahine challan',f==='all',"S.chF='all';challanList()")+'</div>';
-   h+=L.length?L.map(function(q){var gone=q.items-q.pending,p=q.items?gone/q.items*100:0;
+   h+=L.length?'<div class="cdg">'+L.map(function(q){var gone=q.items-q.pending,p=q.items?gone/q.items*100:0;
     return '<div class="cd" onclick="openP(\''+esc(q.quoteNo)+'\')"><div class="a"><span>'+esc(q.customer)+'</span>'+(q.pending>0?'<span class="chip p">'+q.pending+' item baki</span>':q.done?'<span class="chip f">Kaam puru</span>':'<span class="chip f">Badhu gayu</span>')+'</div>'+
      '<div class="b">'+nf(q.kW)+' kW · '+esc(q.city||'')+' · '+(q.deliveries?q.deliveries+' challan'+(q.lastDate?' (chhello '+esc(q.lastDate)+')':''):'haji challan nathi')+'</div>'+bar2(p)+
-     (canMake?'<div class="acts">'+(q.pending>0?'<button class="ib p" onclick="event.stopPropagation();challanDraft(\''+esc(q.quoteNo)+'\')">Challan banavo</button>':(!q.done?'<button class="ib p" onclick="event.stopPropagation();markDone(\''+esc(q.quoteNo)+'\')">Kaam puru lakho</button>':''))+'</div>':'')+'</div>'}).join(''):empty(f==='pend'?'Koi delivery baki nathi.':'Aa list ma kai nathi.');
+     (canMake?'<div class="acts">'+(q.pending>0?'<button class="ib p" onclick="event.stopPropagation();challanDraft(\''+esc(q.quoteNo)+'\')">Challan banavo</button>':(!q.done?'<button class="ib p" onclick="event.stopPropagation();markDone(\''+esc(q.quoteNo)+'\')">Kaam puru lakho</button>':''))+'</div>':'')+'</div>'}).join('')+'</div>':empty(f==='pend'?'Koi delivery baki nathi.':'Aa list ma kai nathi.');
    $('app').innerHTML=h}).catch(err)}
 
 /* ---------- ACCOUNT: have levanu pehla ---------- */
 function accounts(){hdr('Account',false);call('apiAccounts',S.token,S.month).then(function(d){S.acc=d;var f=S.accF||'due';
   var h='<div class="vs">'+tile(rsK(d.dueNow),'Have levanu ('+d.dueCount+')',f==='due',"S.accF='due';accounts()",d.dueCount?'warn':'')+tile(rsK(d.outstanding),'Kul baki',f==='bal',"S.accF='bal';accounts()")+tile(rsK(d.monthReceived),'Aa mahine malyu',f==='all',"S.accF='all';accounts()")+'</div>';
   var L=d.list.filter(function(x){return f==='all'||(f==='due'?x.due>0:x.balance>0)});
-  h+=L.length?L.map(function(x){return '<div class="cd" onclick="openP(\''+esc(x.quoteNo)+'\')"><div class="a"><span>'+esc(x.customer)+'</span>'+(x.due>0?'<span class="chip p">Levanu '+rs(x.due)+'</span>':(x.balance>0?'<span class="chip">Baki '+rs(x.balance)+'</span>':'<span class="chip f">Puru</span>'))+'</div>'+
+  h+=L.length?'<div class="cdg">'+L.map(function(x){return '<div class="cd" onclick="openP(\''+esc(x.quoteNo)+'\')"><div class="a"><span>'+esc(x.customer)+'</span>'+(x.due>0?'<span class="chip p">Levanu '+rs(x.due)+'</span>':(x.balance>0?'<span class="chip">Baki '+rs(x.balance)+'</span>':'<span class="chip f">Puru</span>'))+'</div>'+
    '<div class="b">'+nf(x.kW)+' kW · '+esc(x.sales)+' · Kul '+rs(x.total)+' · Malyu '+rs(x.paid)+'<br>Hamna: '+esc(x.stage)+' → '+x.needPct+'% joie'+(x.terms?'':' · <b style="color:var(--red)">condition nathi</b>')+'</div>'+bar2(x.paidPct)+
-   '<div class="acts"><button class="ib p" onclick="event.stopPropagation();payForm(\''+esc(x.quoteNo)+'\')">+ Payment</button>'+(x.terms?'':'<button class="ib" onclick="event.stopPropagation();S.cur=null;termsForm(\''+esc(x.quoteNo)+'\',0)">Condition lakho</button>')+'</div></div>'}).join(''):empty('Aa list ma kai nathi.');
+   '<div class="acts"><button class="ib p" onclick="event.stopPropagation();payForm(\''+esc(x.quoteNo)+'\')">+ Payment</button>'+(x.terms?'':'<button class="ib" onclick="event.stopPropagation();S.cur=null;termsForm(\''+esc(x.quoteNo)+'\',0)">Condition lakho</button>')+'</div></div>'}).join('')+'</div>':empty('Aa list ma kai nathi.');
   h+='<details class="bx2"><summary>Chhella payment ('+d.recent.length+')</summary>'+(d.recent.length?d.recent.map(function(p){return '<div class="r2"><div><b>'+rs(p.amount)+'</b><div class="mu">'+esc(p.date)+' · '+esc(p.quoteNo)+' · '+esc(p.mode)+'</div></div></div>'}).join(''):empty('Hju koi payment nathi.'))+'</details>';
   h+='<div class="kpis" style="margin-top:10px">'+kpi(d.orders,'Order')+kpi(rsK(d.value),'Order ₹')+kpi(rsK(d.received),'Kul malyu')+kpi(rsK(d.outstanding),'Kul baki')+'</div>';
   $('app').innerHTML=h}).catch(err)}
@@ -804,6 +822,35 @@ window.admin=function(tab){hdr('Setup',!!tab);if(!tab){S.screen='admin';
 function home(){today()}
 function fuSave(no,lost){var o=lost?{lost:true,reason:prompt('Lost nu karan? (bijethi lidhu / budget / plan moku)')}:{note:v('fun'),next:v('fud')};if(lost&&!o.reason)return;
   call('apiFollowUp',S.token,no,o).then(function(r){closeModal();toast(r==='LOST'?'Lost tarike mukyu':'Follow-up save');if(S.screen==='project')openQuote(no);else go(S.screen,S.screen==='quotes'?S.qf:undefined)}).catch(err)}
+
+/* DEMO mode (?demo=1): khota data, kai save nathi thatu. Fakt design jova mate. */
+(function(){if(!/[?&]demo=1/.test(location.search))return;
+var Q1='NE/RES/26-27/101',Q2='NE/RES/26-27/102',Q3='NE/RES/26-27/103',Q4='NE/RES/26-27/104';
+var st=function(done,nowKey,now){var K=['quote','fu','confirm','adv','d1','mid','d2','mat','done','final'];return {steps:K.map(function(k,i){return {k:k,label:k,done:i<done,date:''}}),now:now,nowKey:nowKey,followups:[{date:'2026-12-28 11:20',by:'Ajay',text:'Bill joine kale janavshe'}],paid:0,base:0}};
+var mkq=function(no,name,kw,total,status,sd,nk,nw,paid,base){var s=st(sd,nk,nw);s.paid=paid;s.base=base;return {file:{date:'2026-12-28'},terms:status==='FINAL'?{adv:10,mid:80,fin:10,note:''}:null,stage:s,
+ quote:{quoteNo:no,created:'2026-12-26 11:00',customer:name,mobile:'9000000001',address:'Demo society, Vesu',city:'Surat',sales:'Ajay',latestVer:'2',finalVer:status==='FINAL'?'2':'',status:status,kW:kw,pendingVer:''},
+ versions:[{ver:'1',date:'2026-12-26 11:00',by:'Ajay',total:String(total+8000),net:'',status:'OLD',note:'',approval:'',rateChanges:[],profit:'14000'},{ver:'2',date:'2026-12-28 16:30',by:'Ajay',total:String(total),net:'',status:status==='FINAL'?'FINAL':'DRAFT',note:'Discount',approval:'',rateChanges:[],profit:'12500'}],
+ ver:2,lines:[{section:'Solar Panel',item:'Solar Panel 620W DCR',key:'P',qty:'6',unit:'Nos',sku:'NE-0001',stockQty:'6',stockUnit:'Nos',rate:'15500',amount:'93000'},{section:'Inverter',item:'Inverter 3 kW',key:'I',qty:'1',unit:'Nos',sku:'NE-0002',stockQty:'1',stockUnit:'Nos',rate:'14500',amount:'14500'},{section:'Structure',item:'Steel Pipe 80x40',key:'S',qty:'3',unit:'Nos',sku:'NE-0003',stockQty:'3',stockUnit:'Nos',rate:'2500',amount:'7500'}],
+ paid:paid,payments:paid?[{date:'2026-12-29',amount:String(paid),mode:'UPI',ref:'demo'}]:[],input:{x:1}}};
+var D={apiLoginInfo:{adminReady:true,users:[{id:'D',name:'Demo'}]},
+apiBoot:{user:{id:'D',name:'Demo',role:(location.search.match(/role=([A-Z]+)/)||[])[1]||'ADMIN'},panels:[],inverters:[],optimizers:[],requestable:[],company:'Navi Energy',baseRates:{},bottomSet:true,version:'2.0 DEMO',defTerms:{adv:10,mid:80,fin:10,note:''},finalRoles:['ADMIN','SALES']},
+apiDashboard:{month:'2026-12',fy:'FY 26-27',m:{quotes:14,kW:62.4,value:2950000,final:5,finalKw:21.1,finalValue:1040000,lost:2,conv:36},y:{quotes:61,kW:250,value:12100000,final:22,finalKw:96,finalValue:4600000,lost:9,conv:36},pendingDispatch:1,pendingRates:1,
+ pendingApproval:[{quoteNo:Q4,customer:'Kiran Shah',ver:'2',sales:'Ajay'}],
+ followUps:[{quoteNo:Q1,customer:'Ramesh Patel',mobile:'9000000001',kW:'3.72',total:181000,sales:'Ajay',days:2,next:'2026-12-30',note:'Bill joine kale janavshe',due:true},{quoteNo:Q3,customer:'Hetal Desai',mobile:'9000000003',kW:'5.58',total:262000,sales:'Ajay',days:4,next:'',note:'Loan ni vaat',due:true},{quoteNo:'NE/RES/26-27/105',customer:'Jignesh Modi',mobile:'9000000005',kW:'4.34',total:205000,sales:'Soham',days:1,next:'2027-01-02',note:'',due:false}],
+ followDue:2,openCount:7,history:[],team:{month:[{name:'Ajay',quotes:9,open:4,closed:3,lost:2,due:2,closedKw:12.4,conv:33},{name:'Soham',quotes:5,open:3,closed:2,lost:0,due:0,closedKw:8.7,conv:40}],fy:[],all:[]}},
+apiAccounts:{month:'2026-12',orders:5,value:1040000,received:310000,outstanding:730000,dueNow:198000,dueCount:2,monthReceived:120000,
+ list:[{quoteNo:Q2,customer:'Mahesh Joshi',sales:'Ajay',kW:'4.96',total:236000,paid:23600,balance:212400,paidPct:10,terms:'10/80/10',stage:'Structure + material gayu',needPct:90,due:188800},{quoteNo:'NE/RES/26-27/098',customer:'Nita Vora',sales:'Soham',kW:'3.1',total:152000,paid:142800,balance:9200,paidPct:94,terms:'10/80/10',stage:'Kaam puru',needPct:100,due:9200},{quoteNo:'NE/RES/26-27/096',customer:'Bhavesh Rana',sales:'Ajay',kW:'6.2',total:290000,paid:290000,balance:0,paidPct:100,terms:'10/80/10',stage:'Puru',needPct:100,due:0}],
+ recent:[{date:'2026-12-29',quoteNo:Q2,amount:23600,mode:'UPI'},{date:'2026-12-27',quoteNo:'NE/RES/26-27/098',amount:120000,mode:'Bank'}]},
+apiSiteList:[{quoteNo:Q2,customer:'Mahesh Joshi',city:'Surat',kW:'4.96',items:30,pending:6,deliveries:1,lastDate:'2026-12-29',done:'',monthDeliveries:1},{quoteNo:'NE/RES/26-27/098',customer:'Nita Vora',city:'Surat',kW:'3.1',items:27,pending:0,deliveries:2,lastDate:'2026-12-22',done:'',monthDeliveries:2},{quoteNo:'NE/RES/26-27/096',customer:'Bhavesh Rana',city:'Bardoli',kW:'6.2',items:31,pending:0,deliveries:2,lastDate:'2026-12-12',done:'2026-12-18',monthDeliveries:2}],
+apiDataCheck:{items:[{lvl:'e',quoteNo:Q2,customer:'Mahesh Joshi',text:'Challan DC/RES/26-27/007 NE Stock ma OUT nathi thayo: stock ochhu (NE-0001 available 4, needed 6).'},{lvl:'w',quoteNo:Q2,customer:'Mahesh Joshi',text:'3 item ne NE Stock code nathi.'}],oldRates:[],oldCount:12,warnDays:30},
+apiListQuotes:[{quoteNo:Q1,created:'2026-12-26',customer:'Ramesh Patel',city:'Surat',sales:'Ajay',ver:'2',status:'DRAFT',kW:'3.72',total:181000,mobile:'9000000001',fuNext:'2026-12-30',fuNote:'Bill joine kale janavshe',lost:''},{quoteNo:Q4,created:'2026-12-27',customer:'Kiran Shah',city:'Surat',sales:'Ajay',ver:'2',status:'APPROVAL',kW:'4.34',total:198000,mobile:'9000000004',fuNext:'',fuNote:'',lost:''},{quoteNo:Q2,created:'2026-12-20',customer:'Mahesh Joshi',city:'Surat',sales:'Ajay',ver:'2',finalVer:'2',status:'FINAL',kW:'4.96',total:236000,mobile:'9000000002',fuNext:'',fuNote:'',lost:''},{quoteNo:'NE/RES/26-27/099',created:'2026-12-18',customer:'Suresh Kakadiya',city:'Surat',sales:'Soham',ver:'1',status:'LOST',kW:'3.1',total:150000,mobile:'9000000009',fuNext:'',fuNote:'',lost:'Bijethi lidhu'}],
+apiListChallans:[{no:'DC/RES/26-27/007',date:'2026-12-29',status:'PARTIAL'}]};
+var P={};P[Q1]=mkq(Q1,'Ramesh Patel','3.72',181000,'DRAFT',2,'confirm','Order confirm',0,0);P[Q2]=mkq(Q2,'Mahesh Joshi','4.96',236000,'FINAL',5,'mid','Structure pachhi payment',23600,236000);P[Q3]=mkq(Q3,'Hetal Desai','5.58',262000,'DRAFT',2,'confirm','Order confirm',0,0);P[Q4]=mkq(Q4,'Kiran Shah','4.34',198000,'APPROVAL',2,'approval','Admin approval baki',0,0);P[Q4].quote.pendingVer='2';
+window.google={script:{get run(){var r={_s:null,_f:null,withSuccessHandler:function(f){this._s=f;return this},withFailureHandler:function(f){this._f=f;return this}};return new Proxy(r,{get:function(t,p){if(p in t)return t[p];return function(){var a=arguments,res;
+ if(p==='apiGetQuote')res=P[a[1]]||P[Q2];else if(p==='apiLogin')res={token:'demo'};else if(D[p]!==undefined)res=D[p];else if(/^api(Save|Create|Add|Set|Decide|Request|Unlock|Reject|FollowUp|Mark|Bargain|Admin)/.test(p)){setTimeout(function(){t._f&&t._f(new Error('DEMO: aa demo che, kai save nathi thatu.'))},80);return}else res={};
+ setTimeout(function(){t._s&&t._s(JSON.parse(JSON.stringify(res)))},120)}}})}}};
+S.token='demo';var b=document.createElement('div');b.textContent='DEMO · khota data · kai save nathi thatu';b.style.cssText='background:#fff1d6;color:#8a5a00;text-align:center;font-size:12px;padding:4px;font-weight:700';document.body.insertBefore(b,document.body.firstChild);
+})();
 
 start();
 </script>

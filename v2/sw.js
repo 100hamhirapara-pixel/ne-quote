@@ -1,6 +1,6 @@
 // NE Quote GitHub app - service worker. VERSION dar build ma badlay chhe (aapoaap).
-const VERSION = 'ne-quote2-202612301332';
-const SHELL = ['./', './index.html', './config.js?v=202612301332', './manifest.json', './icon-192.png', './icon-512.png'];
+const VERSION = 'ne-quote2-202612301338';
+const SHELL = ['./', './index.html', './config.js?v=202612301338', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
