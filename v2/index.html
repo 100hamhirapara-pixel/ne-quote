@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202701021429"></script>
+<script src="config.js?v=202701021432"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202701021429';
+  var BUILD='202701021432';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -241,7 +241,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:1
 .gh.warn{color:var(--amb)}.gh.bad{color:var(--red)}
 .lk2{border:0;background:none;color:var(--g);font-weight:700;padding:6px 2px;cursor:pointer;font-size:13px}
 .sgrp{margin-bottom:16px}.sgrp h3{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;margin:4px 2px 8px}
-.gt2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}.gt2 i{font-style:normal;font-size:18px;width:34px;height:34px;border-radius:10px;background:var(--g2);color:var(--g3);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.sgrp .grid .gt2{min-height:0}#app>.kpis{grid-template-columns:repeat(3,1fr)}.gt2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}.gt2 i{font-style:normal;font-size:18px;width:34px;height:34px;border-radius:10px;background:var(--g2);color:var(--g3);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 .r2.bad b{color:var(--red)}
 @media(min-width:900px){.dgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}.dgrid .sc{margin-top:0}.dgrid>div>.sc+.sc{margin-top:12px}}
 @media(min-width:1200px){main{max-width:none;margin-right:0;padding-right:28px}.d4{max-width:none}#ql,.cdg{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:repeat(4,1fr)}}
@@ -870,7 +870,7 @@ function accounts(){hdr('Account',false);call('apiAccounts',S.token,S.month).the
    '<div class="b">'+nf(x.kW)+' kW · '+esc(x.sales)+' · Total '+rs(x.total)+' · Received '+rs(x.paid)+'<br>Now: '+esc(x.stage)+' → '+x.needPct+'% due'+(x.terms?'':' · <b style="color:var(--red)">no terms</b>')+(x.subPending>0?'<br><span class="chip">Subsidy pending '+rs(x.subPending)+'</span>':'')+'</div>'+bar2(x.paidPct)+
    '<div class="acts"><button class="ib p" onclick="event.stopPropagation();payForm(\''+esc(x.quoteNo)+'\')">+ Payment</button>'+(x.due>0?telA(x.mobile)+waRem(x):'')+(x.terms?'':'<button class="ib" onclick="event.stopPropagation();S.cur=null;termsForm(\''+esc(x.quoteNo)+'\',0)">Add terms</button>')+'</div></div>'}).join('')+'</div>':empty('Nothing in this list.');
   h+='<details class="bx2"><summary>Latest payments ('+d.recent.length+')</summary>'+(d.recent.length?d.recent.map(function(p){return '<div class="r2"><div><b>'+rs(p.amount)+'</b><div class="mu">'+esc(p.date)+' · '+esc(p.quoteNo)+' · '+esc(p.mode)+'</div></div></div>'}).join(''):empty('No payments yet.'))+'</details>';
-  h+='<div class="kpis" style="margin-top:10px">'+kpi(d.orders,'Order')+kpi(rsK(d.value),'Order ₹')+kpi(rsK(d.received),'Total received')+kpi(rsK(d.outstanding),'Total balance')+'</div>';
+  h+='<div class="kpis" style="margin-top:10px">'+kpi(d.orders,'Order')+kpi(rsK(d.value),'Order ₹')+kpi(rsK(d.received),'Total received')+'</div>';
   $('app').innerHTML=h}).catch(err)}
 
 /* ---------- SETUP: tiles ---------- */
@@ -1412,7 +1412,7 @@ function grp(t,n,rows,tone,key){if(!rows.length)return '';var all=S['g_'+key],li
 desk=function(){$('app').innerHTML='<div class="em">Loading…</div>';S.fy='';
   deskData().then(function(a){var b=a[0],d=a[1],dc=a[2]||{items:[]},k=b.kpi;S.dash=d;
    var run=b.rows.filter(function(r){return r.status==='FINAL'&&!r.closed}),late=run.filter(function(r){return (r.wait||0)>=WAITRED}),dueL=run.filter(function(r){return r.due>0}).sort(function(x,y){return y.due-x.due});
-   var h='<div class="dtop2"><button class="btn w big1" onclick="go(\'new\')">+ New quotation</button><div class="mu">'+esc(dshort(today0()))+' · '+run.length+' running sites · '+k.openQuotes+' open quotes</div></div><div class="d4">'+
+   var h='<div class="dtop2"><button class="btn w big1" onclick="go(\'new\')">+ New quotation</button><div class="mu">'+esc(new Date(today0()).toLocaleDateString('en-IN',{day:'numeric',month:'short',weekday:'short'}))+' · '+run.length+' running sites · '+k.openQuotes+' open quotes</div></div><div class="d4">'+
     bigTile(k.openQuotes,'Open quotes',rsK(k.openValue)+(k.openProfit!==null?' · profit '+rsK(k.openProfit):''),"go('pipe')")+
     bigTile(k.running,'Running sites',late.length?late.length+' stuck ('+WAITRED+'+ days)':'none stuck',"S.siteF='"+(late.length?'late':'all')+"';go('site')",late.length?'warn':'')+
     bigTile(rsK(k.dueNow),'Payment due now',dueL.length+(dueL.length===1?' customer':' customers'),"S.accF='due';go('acc')",k.dueNow?'warn':'')+
@@ -1423,7 +1423,7 @@ desk=function(){$('app').innerHTML='<div class="em">Loading…</div>';S.fy='';
    var F=fuDue.map(function(f){return row2('Follow-up: '+f.customer,nf(f.kW)+' kW'+(f.total?' · '+rs(f.total):'')+' · '+f.sales+(f.note?' · '+f.note:''),'openP(\''+esc(f.quoteNo)+'\')','Open')});
    b.rows.filter(function(r){return (r.status==='DRAFT'||r.status==='APPROVAL')&&!r.fuNext&&!r.lost&&!apr.some(function(x){return x.quoteNo===r.q})}).sort(function(x,y){return String(y.created).localeCompare(String(x.created))}).forEach(function(r){F.push(row2((r.created===today0()?'New quote: ':'Set follow-up date: ')+r.cust,nf(r.kW)+' kW'+(r.total?' · '+rs(r.total):'')+' · '+r.sales+' · '+String(r.q).split('/').pop(),'openP(\''+esc(r.q)+'\')','Open'))});
    var X=(dc.items||[]).filter(function(x){return x.lvl==='e'}).map(function(x){return row2(x.customer||x.quoteNo,x.text,'openP(\''+esc(x.quoteNo)+'\')','Fix','bad')});
-   if(k.noMode)X.push(row2(k.noMode+' orders without payment mode','Add Cash / Bank / Loan on the order',"S.siteF='all';go('site')",'View','bad'));
+   if(k.noMode)X.push(row2(k.noMode+(k.noMode===1?' order':' orders')+' without payment mode','Add Cash / Bank / Loan on the order',"S.siteF='all';go('site')",'View','bad'));
    var nT=A.length+F.length+X.length;
    var left=sec('To do today <span class="chip '+(nT?'p':'f')+'">'+nT+'</span>',nT?grp('Approve',A.length,A,'warn','a')+grp('Follow up with customers',F.length,F,'','f')+grp('Fix data',X.length,X,'bad','x'):empty('Nothing pending today.'));
    var P=dueL.slice(0,5).map(function(r){return row2(r.cust,'Due '+rs(r.due)+(r.payStage?' · '+r.payStage:''),'openP(\''+esc(r.q)+'\')','›','warn')});
