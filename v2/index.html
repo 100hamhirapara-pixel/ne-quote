@@ -12,18 +12,18 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202701021433"></script>
+<script src="config.js?v=202701021508"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202701021433';
+  var BUILD='202701021508';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
-    if(!API){ setTimeout(function(){ fail&&fail(err_('config.js ma RES_API_URL nathi'),uo); },0); return; }
+    if(!API){ setTimeout(function(){ fail&&fail(err_('App setup error: server link missing.'),uo); },0); return; }
     var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
     var tm=setTimeout(function(){ if(ctl) ctl.abort(); },330000);
     fetch(API,{ method:'POST', redirect:'follow', cache:'no-store',
@@ -33,13 +33,13 @@
       .then(function(r){ return r.text(); })
       .then(function(t){
         clearTimeout(tm);
-        var j; try{ j=JSON.parse(t); }catch(e){ throw err_('Server no jawab samjayo nahi. Thodi var pachhi fari try karo.'); }
+        var j; try{ j=JSON.parse(t); }catch(e){ throw err_('Could not read the server reply. Please try again in a moment.'); }
         if(j && j.ok){ if(ok) ok(j.data,uo); return; }
         if(fail) fail(err_(String((j&&j.error)||'Server error')),uo);
       })
       .catch(function(e){
         clearTimeout(tm);
-        var m=(e&&e.name==='ScriptError')?e.message:(navigator.onLine===false?'Internet nathi. Connection check karo.':'Server sudhi pahonchayu nahi. Internet check kari fari try karo.');
+        var m=(e&&e.name==='ScriptError')?e.message:(navigator.onLine===false?'No internet. Please check the connection.':'Could not reach the server. Check the internet and try again.');
         if(fail) fail(err_(m),uo);
       });
   }
@@ -246,6 +246,18 @@ label.ck{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:1
 @media(min-width:900px){.dgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}.dgrid .sc{margin-top:0}.dgrid>div>.sc+.sc{margin-top:12px}}
 @media(min-width:1200px){main{max-width:none;margin-right:0;padding-right:28px}.d4{max-width:none}#ql,.cdg{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:1700px){#ql,.cdg{grid-template-columns:repeat(4,1fr)}}
+/* v2.8 site screen */
+.al8 .msg{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.al8 .msg .ib{flex:0 0 auto}
+.sc8 .ok8 td{color:#1b7f3b}.sc8 .due8 td{background:#fff4e5}.sc8 .due8 td:last-child{color:#b45309;font-weight:700}
+@media(min-width:900px){
+ .pwrap{grid-template-columns:minmax(340px,400px) 1fr}
+ .pwrap .pc{position:static}
+ .ptop{grid-column:1/-1;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:minmax(260px,1fr) auto;gap:6px 18px;align-items:center}
+ .ptop .pt1 .acts{margin-top:6px}.ptop .pt2 .kv{margin:0}.ptop .pt2 .pb{margin-top:6px}
+ .ptop .trk.pt3{grid-column:1/-1;margin:8px 0 0}
+ .ptop .trk.sc2 .tk{flex:1 0 74px}
+}
 </style>
 </head>
 <body>
@@ -1440,6 +1452,78 @@ window.admin=(function(prev){return function(tab){if(tab)return prev(tab);hdr('S
    ['Company and team',[['Rules','%','Rules','Profit, margin, labour'],['Settings','⚙','Settings','Company details, PDF text'],['users','☺','Users','PIN, phone, role']]]];
   $('app').innerHTML=G.map(function(g){return '<div class="sgrp"><h3>'+g[0]+'</h3><div class="grid">'+g[1].map(function(t){return '<button class="gt gt2" onclick="pushBack(function(){go(\'admin\')});admin0(\''+t[0]+'\');hdr(\''+esc(t[2])+'\',true)"><i>'+t[1]+'</i><b>'+t[2]+'</b><span>'+t[3]+'</span></button>'}).join('')+'</div></div>'}).join('')}})(window.admin);
 admin=window.admin;
+
+/* ===================== NE Quote UI v2.8 (Soham 2 Jan 2027) =====================
+   1) Speed: screen pehla chhella saved data thi tarat, pachhal thi taju data (badlay to j fari batave).
+      Save / payment / challan jevu kai pan lakhay etle saved data saaf (juno aankdo na dekhay).
+   2) Site screen (tablet): upar aakhi line ma naam + stage; dabi baju kaam, jamni baju tab.
+   3) Payment tab: hapta pramane kyare ketla (malya / have levana / pachhi). */
+var CK8=/^api(Board|Accounts|ListQuotes|GetQuote|ProjectStages|SiteList|Dashboard|ListChallans)$/,CM8={},CIN8={};
+function clone8(x){return x===undefined?x:JSON.parse(JSON.stringify(x))}
+function ckey8(fn,a){var u=S.boot&&S.boot.user?S.boot.user.id:'x';return 'neC:'+u+':'+fn+':'+JSON.stringify([].slice.call(a,2))}
+function cclear8(){CM8={};CIN8={};try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('neC:')===0)localStorage.removeItem(k)})}catch(e){}}
+function scr8(){return S.screen+'|'+(S.cur&&S.cur.quote?S.cur.quote.quoteNo+'|'+S.cur.ver:'')}
+function busy8(){var md=$('modal'),ae=document.activeElement;return !!((md&&md.innerHTML.trim())||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))||S.busy)}
+function rerender8(){var y=window.scrollY||0;
+  if(S.screen==='project'&&S.cur)openQuote(S.cur.quote.quoteNo,S.cur.ver);else{S.quiet8=1;try{go(S.screen)}finally{S.quiet8=0}}
+  setTimeout(function(){window.scrollTo(0,y)},60)}
+var call8=call;
+call=function(fn){var a=arguments;
+  if(WRITE.test(fn)){if(!/^api(QuotePdf|ChallanPdf)$/.test(fn))cclear8();return call8.apply(null,a)}
+  if(!CK8.test(fn)||!S.token||(S.pre&&S.pre.fn===fn))return call8.apply(null,a);
+  var k=ckey8(fn,a),m=CM8[k];
+  if(m&&Date.now()-m.t<20000)return Promise.resolve(clone8(m.d));
+  if(CIN8[k])return CIN8[k].then(clone8);
+  var where=scr8(),s=null;try{s=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+  var p=call8.apply(null,a).then(function(d){CM8[k]={t:Date.now(),d:d};delete CIN8[k];try{localStorage.setItem(k,JSON.stringify({t:Date.now(),d:d}))}catch(e){}return d},function(e){delete CIN8[k];throw e});
+  CIN8[k]=p;
+  if(s&&s.d!==undefined&&Date.now()-s.t<3*864e5){S.stale8=1;
+    p.then(function(d){S.stale8=0;if(JSON.stringify(d)!==JSON.stringify(s.d)&&scr8()===where&&!busy8())rerender8()}).catch(function(){});
+    return Promise.resolve(clone8(s.d))}
+  return p.then(clone8)};
+var logout8=logout;logout=function(silent){cclear8();return logout8(silent)};
+var go8=go;go=function(s,arg){if(S.quiet8&&typeof go7==='function')return go7(s,arg);return go8(s,arg)};
+
+/* ---------- Site screen ---------- */
+var track8=track;track=function(st,q){return String(track8(st,q)).replace('Money / material:','Payment stage:')};
+cardSum=function(q){var d=S.cur,r=role(),out=[];if(!d||d.quote.quoteNo!==q.quoteNo)return '';
+  var br=S.board&&S.board.rows?S.board.rows.filter(function(x){return x.q===q.quoteNo})[0]:null;
+  if(!br&&q.status==='FINAL'&&d.stage){var dk={};d.stage.steps.forEach(function(x){dk[x.k]=x.done});var base=d.stage.base||0,pd=d.paid||0;br={pending:dk.mat?0:-1,balance:d.paid===null?undefined:Math.max(0,Math.round(base-pd)),due:0}}
+  if(q.status==='FINAL'&&S.stg){var nx=S.stg.next[0];out.push('<span class="chip">'+(nx?'Next: '+esc(nx):'All stages complete')+'</span>')}
+  if(br&&q.status==='FINAL')out.push('<span class="chip'+(br.pending!==0?' p':' f')+'">'+(br.pending>0?br.pending+' items to send':br.pending<0?'Material pending':'All material sent')+'</span>');
+  if(br&&br.balance!==undefined&&q.status==='FINAL'){if(br.due>0)out.push('<span class="chip p">Due now '+rsK(br.due)+'</span>');if(br.balance>0)out.push('<span class="chip">Balance '+rsK(br.balance)+'</span>');else if(Number(d.paid)>0)out.push('<span class="chip f">Fully paid</span>')}
+  if(r==='ADMIN'){var cv=(d.versions||[]).filter(function(x){return Number(x.ver)===Number(d.ver)})[0];if(cv&&cv.profit!==undefined&&cv.profit!=='')out.push('<span class="chip f">Profit '+rsK(cv.profit)+'</span>')}
+  if(d.terms&&d.terms.mode)out.push('<span class="chip">'+esc(modeTxt(d.terms))+'</span>');
+  return out.length?'<div class="csum">'+out.join('')+'</div>':''};
+function alerts8(d){var q=d.quote,r=role(),no=esc(q.quoteNo),o=[];if(q.status!=='FINAL'||r==='STORE')return '';
+  var dk={};(d.stage?d.stage.steps:[]).forEach(function(x){dk[x.k]=x.done});var base=d.stage&&d.stage.base,paid=d.paid;
+  if(!d.terms)o.push(['Payment terms not added for this order.',(r==='ADMIN'||r==='SALES'||r==='ACCOUNTS')?['Add terms','termsForm(\''+no+'\',0)']:null]);
+  if(base&&paid!==null&&paid!==undefined&&(dk.mat||dk.d2)){var t=d.terms,need=t?Number(t.adv)+Number(t.mid):85,pct=paid/base*100;
+   if(pct+0.01<need)o.push([(dk.mat?'All material sent':'Panel and inverter sent')+', but only '+Math.round(pct*10)/10+'% received ('+need+'% was due).',(r!=='STORE')?['+ Payment','payForm(\''+no+'\')']:null])}
+  if(!o.length)return '';
+  return '<div class="al8">'+o.map(function(x){return '<div class="msg e"><span>'+esc(x[0])+'</span>'+(x[1]?'<button class="ib p" onclick="'+x[1][1]+'">'+esc(x[1][0])+'</button>':'')+'</div>'}).join('')+'</div>'}
+function layout8(){var d=S.cur,w=document.querySelector('.pwrap'),pc=w&&w.querySelector('.pc');if(!d||!pc||S.screen!=='project')return;
+  var old=pc.querySelector('.al8');if(old)old.remove();var al=alerts8(d);
+  if(al){var at=pc.querySelector('.now')||pc.querySelector('.csum');if(at)at.insertAdjacentHTML('afterend',al);else pc.insertAdjacentHTML('afterbegin',al)}
+  if(window.innerWidth<900||w.querySelector('.ptop'))return;
+  var top=document.createElement('div');top.className='ptop';
+  var A=pc.querySelector(':scope > .a'),KV=pc.querySelector(':scope > .kv'),PB=KV&&KV.nextElementSibling&&KV.nextElementSibling.classList.contains('pb')?KV.nextElementSibling:null,AC=pc.querySelector(':scope > .acts'),TR=pc.querySelector(':scope > .trk');
+  var L=document.createElement('div');L.className='pt1';if(A)L.appendChild(A);if(AC)L.appendChild(AC);
+  var M=document.createElement('div');M.className='pt2';if(KV)M.appendChild(KV);if(PB)M.appendChild(PB);
+  top.appendChild(L);top.appendChild(M);if(TR){TR.classList.add('pt3');top.appendChild(TR)}
+  w.insertBefore(top,w.firstChild)}
+var showProject8=showProject;showProject=function(d,st){showProject8(d,st);(S.lastPre||Promise.resolve()).then(function(){setTimeout(layout8,0)})};
+
+/* ---------- Payment tab: hapta ---------- */
+function sched8(d){var t=d.terms,base=d.stage&&d.stage.base,paid=Number(d.paid||0);if(!t||!base)return '';
+  var k=d.stage.nowKey,idx={adv:0,d1:0,mid:1,d2:1,mat:1,done:1,final:2,closed:2}[k];if(idx===undefined)idx=-1;
+  var P=[['Advance',Number(t.adv),'with documents'],['After structure',Number(t.mid),'before panel and inverter'],['After completion',Number(t.fin),'after work complete']],cum=0,prev=0;
+  return '<h3>Payment plan</h3><table class="tb sc8"><tr><th>Installment</th><th class="n">Amount</th><th>Status</th></tr>'+P.map(function(x,i){cum+=x[1];var need=Math.round(base*cum/100),amt=need-prev,st,c='';
+    if(paid+1>=need){st='✓ Received';c=' class="ok8"'}else if(i<=idx){st='Due now '+rs(need-Math.max(paid,prev));c=' class="due8"'}else st='Later';prev=need;
+    return '<tr'+c+'><td><b>'+esc(x[0])+' '+x[1]+'%</b><div class="mu">'+esc(x[2])+'</div></td><td class="n">'+rs(amt)+'</td><td>'+st+'</td></tr>'}).join('')+'</table>'}
+var pTab8=pTab;pTab=function(){pTab8();var d=S.cur;if(!d||S.ptab!=='pay')return;var t=$('ptb');if(!t)return;var q=d.quote,r=role();
+  if(q.status==='FINAL'&&d.terms){var x=sched8(d);if(x){var kv=t.querySelector('.kv');var h=document.createElement('div');h.innerHTML=x;(kv&&kv.nextSibling)?t.insertBefore(h,kv.nextSibling.nextSibling||null):t.appendChild(h)}}
+  if(q.status==='FINAL'&&!d.terms&&(r==='ADMIN'||r==='SALES'||r==='ACCOUNTS')){var m=t.querySelector('.msg');if(m&&!m.querySelector('button'))m.insertAdjacentHTML('beforeend',' <button class="ib p" onclick="termsForm(\''+esc(q.quoteNo)+'\',0)">Add terms</button>')}};
 
 /* DEMO mode (?demo=1): khota data, kai save nathi thatu. Fakt design jova mate. */
 (function(){if(!/[?&]demo=1/.test(location.search))return;
