@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202701021508"></script>
+<script src="config.js?v=202701021550"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202701021508';
+  var BUILD='202701021550';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -258,6 +258,9 @@ label.ck{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:1
  .ptop .trk.pt3{grid-column:1/-1;margin:8px 0 0}
  .ptop .trk.sc2 .tk{flex:1 0 74px}
 }
+/* v2.9 */
+.al9{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.pq9 select,.pq9 textarea{width:100%}
 </style>
 </head>
 <body>
@@ -1436,8 +1439,9 @@ desk=function(){$('app').innerHTML='<div class="em">Loading…</div>';S.fy='';
    b.rows.filter(function(r){return (r.status==='DRAFT'||r.status==='APPROVAL')&&!r.fuNext&&!r.lost&&!apr.some(function(x){return x.quoteNo===r.q})}).sort(function(x,y){return String(y.created).localeCompare(String(x.created))}).forEach(function(r){F.push(row2((r.created===today0()?'New quote: ':'Set follow-up date: ')+r.cust,nf(r.kW)+' kW'+(r.total?' · '+rs(r.total):'')+' · '+r.sales+' · '+String(r.q).split('/').pop(),'openP(\''+esc(r.q)+'\')','Open'))});
    var X=(dc.items||[]).filter(function(x){return x.lvl==='e'}).map(function(x){return row2(x.customer||x.quoteNo,x.text,'openP(\''+esc(x.quoteNo)+'\')','Fix','bad')});
    if(k.noMode)X.push(row2(k.noMode+(k.noMode===1?' order':' orders')+' without payment mode','Add Cash / Bank / Loan on the order',"S.siteF='all';go('site')",'View','bad'));
-   var nT=A.length+F.length+X.length;
-   var left=sec('To do today <span class="chip '+(nT?'p':'f')+'">'+nT+'</span>',nT?grp('Approve',A.length,A,'warn','a')+grp('Follow up with customers',F.length,F,'','f')+grp('Fix data',X.length,X,'bad','x'):empty('Nothing pending today.'));
+   var O=b.rows.filter(function(r){return r.status==='FINAL'&&r.openNotes>0}).map(function(r){return row2(r.cust,'⚑ '+r.openNotes+' open: '+(r.openNote||''),'openP(\''+esc(r.q)+'\')','Open','bad')});
+   var nT=A.length+O.length+F.length+X.length;
+   var left=sec('To do today <span class="chip '+(nT?'p':'f')+'">'+nT+'</span>',nT?grp('Approve',A.length,A,'warn','a')+grp('Open points',O.length,O,'bad','o')+grp('Follow up with customers',F.length,F,'','f')+grp('Fix data',X.length,X,'bad','x'):empty('Nothing pending today.'));
    var P=dueL.slice(0,5).map(function(r){return row2(r.cust,'Due '+rs(r.due)+(r.payStage?' · '+r.payStage:''),'openP(\''+esc(r.q)+'\')','›','warn')});
    var L=late.sort(function(x,y){return (y.wait||0)-(x.wait||0)}).slice(0,5).map(function(r){var nx=(r.next||[])[0];return row2(r.cust,(r.wait||0)+' days at '+r.stage+(nx?' · next: '+nx:''),'openP(\''+esc(r.q)+'\')','›','bad')});
    var right=sec('Collect payment <span class="chip'+(P.length?' p':' f')+'">'+dueL.length+'</span>',P.length?P.join(''):empty('No payment due now.'),dueL.length>5?'<a class="lk" href="#" onclick="S.accF=\'due\';go(\'acc\');return false">All</a>':'')+
@@ -1524,6 +1528,62 @@ function sched8(d){var t=d.terms,base=d.stage&&d.stage.base,paid=Number(d.paid||
 var pTab8=pTab;pTab=function(){pTab8();var d=S.cur;if(!d||S.ptab!=='pay')return;var t=$('ptb');if(!t)return;var q=d.quote,r=role();
   if(q.status==='FINAL'&&d.terms){var x=sched8(d);if(x){var kv=t.querySelector('.kv');var h=document.createElement('div');h.innerHTML=x;(kv&&kv.nextSibling)?t.insertBefore(h,kv.nextSibling.nextSibling||null):t.appendChild(h)}}
   if(q.status==='FINAL'&&!d.terms&&(r==='ADMIN'||r==='SALES'||r==='ACCOUNTS')){var m=t.querySelector('.msg');if(m&&!m.querySelector('button'))m.insertAdjacentHTML('beforeend',' <button class="ib p" onclick="termsForm(\''+esc(q.quoteNo)+'\',0)">Add terms</button>')}};
+
+/* ===================== NE Quote UI v2.9 (Soham 2 Jan 2027) =====================
+   1) Save + taju site data ek j server call ma (apiDo).
+   2) Challan: payment terms vagar nahi. Payment ochhu hoy to "kem nathi aavyu, challan kem?" no javab farajiyat (list + 3 shabd).
+   3) Quote par "Change final amount" (aakhu form kholya vagar navu revision).
+   4) Desk par "Open points" (lal comment, challan vagar payment no javab). */
+var DO9=/^api(SetStage|AddPayment|CreateChallan|AddNote|CloseNote|SetPayTerms|SetFinal|UndoStage|MarkDone|FollowUp)$/,call9=call;
+function seed9(no,x){if(!x||!S.boot||!S.boot.user)return;var u=S.boot.user.id,t=Date.now();
+  if(x.q){var vr=x.q.ver;['',vr,String(vr)].forEach(function(k){CM8['neC:'+u+':apiGetQuote:'+JSON.stringify([no,k])]={t:t,d:x.q}})}
+  if(x.st)CM8['neC:'+u+':apiProjectStages:'+JSON.stringify([no])]={t:t,d:x.st}}
+call=function(fn){var a=[].slice.call(arguments);
+  if(DO9.test(fn)&&S.token&&typeof a[2]==='string'&&a[2]&&!S.noDo9){
+   if(S.busy)return Promise.reject(new Error('Another request is running, please wait.'));
+   cclear8();S.boardAt=0;busy(true);
+   return call9('apiDo',a[1],fn,a.slice(2)).then(function(x){busy(false);if(typeof markDirty==='function')markDirty();seed9(a[2],x);return x?x.r:x},function(e){busy(false);if(/not allowed: apiDo/.test(e&&e.message||'')){S.noDo9=1;return call9.apply(null,a)}throw e})}
+  return call9.apply(null,a)};
+
+/* ---------- Challan: terms ane payment no javab ---------- */
+var PAYR9=['Payment promised on a date','Loan disbursal pending','Subsidy or bank process pending','Trusted customer (old relation)','Owner approved','Other'];
+function pay9(d){var no=d.quote.quoteNo,cards=document.querySelectorAll('#app .card'),last=cards[cards.length-1];if(!last)return;
+  if(d.checks.some(function(c){return c.terms&&!c.ok})&&!$('tm9'))last.insertAdjacentHTML('afterbegin','<div class="msg e al9" id="tm9"><span>Payment terms are not added for this order. Add them before making the challan.</span> <button class="ib p" onclick="S.cur=null;termsForm(\''+esc(no)+'\',0)">Add terms</button></div>');
+  var pv=$('povr');if(!pv)return;var box=pv.closest('.msg');if(!box)return;var p=d.pay||{};
+  if(!(Number(p.paidPct)<Number(p.needMajor))){box.remove();return}
+  box.className='msg w pq9';
+  box.innerHTML='<b>Payment received: '+esc(p.paidPct)+'%'+(p.paid!==undefined?' ('+rs(p.paid)+')':'')+'.</b> This challan needs '+esc(p.needBos)+'% without panel/inverter, '+esc(p.needMajor)+'% with panel/inverter.'+
+   '<div class="mu" style="margin:4px 0">If the payment is short, answer this before making the challan.</div>'+
+   '<label>Why has the payment not come?</label><select id="preasonT" onchange="$(\'pdw\').style.display=this.value===\''+PAYR9[0]+'\'?\'block\':\'none\'"><option value="">Select…</option>'+PAYR9.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')+'</select>'+
+   '<div id="pdw" style="display:none"><label>Date the customer promised to pay</label><input type="date" id="pdate"></div>'+
+   '<label>Why make the challan now? (at least 3 words)</label><textarea id="preason" rows="2" placeholder="e.g. loan passed, bank will release money on 25 Dec"></textarea>'+
+   '<input type="checkbox" id="povr" style="display:none">'+
+   '<div class="mu">This answer shows in red in the site comments and on the Desk until someone taps Done. It is not printed on the customer challan.</div>'}
+var post9=POST.apiChallanDraft;POST.apiChallanDraft=function(d){if(post9)post9(d);try{pay9(d)}catch(e){}};
+makeChallan=function(){var d=S.cd,issue=d.lines.map(function(l,i){var c=$('ck'+i);return {key:l.key,sku:l.sku,qty:c&&c.checked?v('iq'+i):0,reason:c?v('ir'+i):''}});
+  var n=issue.filter(function(x){return Number(x.qty)>0}).length+S.extras.length;if(!n){toast('No item selected','e');return}
+  var nt=v('cnote'),ac=$('cna')&&$('cna').checked;if(ac&&!nt)return toast('Write the note for the action','e');
+  var pt=v('preasonT'),pr=v('preason'),pd=v('pdate');
+  if(pr&&!pt)return toast('Select why the payment has not come','e');
+  if(pt&&!pr)return toast('Write why the challan is being made now','e');
+  if(pt===PAYR9[0]&&!pd)return toast('Enter the date the customer promised to pay','e');
+  if(!confirm('Delivery '+(d.deliveries.length+1)+': create challan? '+n+' items, date = today.'))return;
+  call('apiCreateChallan',S.token,d.quote.quoteNo,issue,S.extras.map(function(x){return {sku:x.sku,qty:x.qty,reason:x.reason}}),{vehicle:v('cveh'),site:v('csite'),note:nt,map:v('cmap'),includeWires:!!d.includeWires,payOverride:!!pr,payReason:pr,payReasonType:pt,payDate:pd})
+   .then(function(no){toast('Challan '+no+' created');if(ac)call('apiAddNote',S.token,d.quote.quoteNo,'Challan '+no,nt,true).catch(err);challanPrint(no)}).catch(err)};
+
+/* ---------- Quote: final amount badlo (discount) ---------- */
+function discount9(){var d=S.cur;if(!d||!d.input)return;var q=d.quote,cv=d.versions.filter(function(x){return Number(x.ver)===Number(d.ver)})[0]||{},t=d.input.payTerms||{};
+  modal('<h2>Change final amount</h2><div class="mu">'+esc(q.customer)+' · '+esc(q.quoteNo)+' · now Rev '+rev(d.ver)+' '+rs(cv.total)+'</div>'+
+   '<label>New final agreed amount ₹ (incl. GST, after discount)</label><input id="d9a" type="number" inputmode="decimal" value="'+esc(cv.total||'')+'">'+
+   '<label>Note</label><input id="d9n" placeholder="e.g. discount after talking with customer">'+
+   '<label class="ck"><input type="checkbox" id="d9t"> Payment terms checked: '+esc(t.adv)+'% / '+esc(t.mid)+'% / '+esc(t.fin)+'%</label>'+
+   '<div class="mu">A new revision (Rev '+rev(Number(d.versions.length)+1)+') is saved with the same items. Below the bottom price it goes to the owner for approval.</div>'+
+   '<div class="bar"><button class="btn o" onclick="closeModal()">Cancel</button><button class="btn" onclick="discount9Save()">Save new revision</button></div>')}
+function discount9Save(){var d=S.cur,q=d.quote,a=Number(v('d9a'));if(!(a>0))return toast('Enter the amount','e');if(!$('d9t').checked)return toast('Tick "Payment terms checked" first','e');
+  var inp=JSON.parse(JSON.stringify(d.input));inp.offeredPrice=a;inp.termsChecked=true;
+  call('apiSaveQuote',S.token,q.quoteNo,inp,v('d9n')||'Final amount changed').then(function(r){closeModal();toast(r.quoteNo+' Rev '+rev(r.ver)+' saved'+(r.needsApproval?' (needs owner approval)':''));if(r.blockers&&r.blockers.length)toast('Before order confirm: '+r.blockers.join(' · '),'e');openQuote(q.quoteNo)}).catch(err)}
+var moreActs9=moreActs;moreActs=function(d){var o=moreActs9(d),q=d.quote,r=role();
+  if(q.status!=='FINAL'&&q.status!=='LOST'&&(r==='ADMIN'||r==='SALES')&&d.input)o.unshift(['Change final amount','discount9()']);return o};
 
 /* DEMO mode (?demo=1): khota data, kai save nathi thatu. Fakt design jova mate. */
 (function(){if(!/[?&]demo=1/.test(location.search))return;
