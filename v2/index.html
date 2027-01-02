@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202701020644"></script>
+<script src="config.js?v=202701020706"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202701020644';
+  var BUILD='202701020706';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -873,6 +873,7 @@ function dshort(d){d=String(d||'');return d.length>=10?d.slice(8,10)+'-'+d.slice
 function fyChips(fy,fn){var y=new Date().getFullYear(),m=new Date().getMonth()+1,cur=m>=4?y:y-1,h='';
   [cur-1,cur].forEach(function(x){h+='<button class="cp'+(Number(fy)===x?' on':'')+'" onclick="S.fy='+x+';'+fn+'()">FY '+String(x).slice(2)+'-'+String(x+1).slice(2)+'</button>'});return '<div class="chips">'+h+'</div>'}
 function waitChip(n){if(n===null||n===undefined)return '';return '<span class="chip'+(n>=WAITRED?' x':n>=3?' p':'')+'">'+n+' divas</span>'}
+function today0(){return new Date(Date.now()+5.5*3600e3).toISOString().slice(0,10)}
 function loadBoard(){return call('apiBoard',S.token,S.fy||'').then(function(b){S.board=b;S.fy=b.fy;return b})}
 
 /* ---------- OWNER DESK (31 Dec, Soham: fakt mukhya aankda aagal, baki click par) ---------- */
@@ -887,6 +888,8 @@ function desk(){$('app').innerHTML='<div class="em">Load thay che…</div>';S.fy
     bigTile(k.sendPending+' / '+k.pickupPending,'Material',k.sendPending+' mokalvanu · '+k.pickupPending+' pickup',"S.siteF='"+(k.sendPending?'send':'pick')+"';go('site')",(k.sendPending||k.pickupPending)?'warn':'')+'</div>';
    var T=[],apr=d.pendingApproval||[],fuDue=(d.followUps||[]).filter(function(f){return f.due});
    apr.forEach(function(x){T.push(row2('Approval: '+x.customer,'Rev '+rev(x.ver)+' · '+x.sales,'openP(\''+esc(x.quoteNo)+'\','+Number(x.ver)+')','Jovo','warn'))});
+   /* v2.3 (Soham 2 Jan): navu/chalu quote ne follow-up date na hoy to desk par dekhay, koi quote chhupay nahi */
+   b.rows.filter(function(r){return (r.status==='DRAFT'||r.status==='APPROVAL')&&!r.fuNext&&!r.lost&&!apr.some(function(x){return x.quoteNo===r.q})}).sort(function(x,y){return String(y.created).localeCompare(String(x.created))}).forEach(function(r){T.push(row2((r.created===today0()?'Navu quote: ':'Follow-up date nathi: ')+r.cust,nf(r.kW)+' kW'+(r.total?' · '+rs(r.total):'')+' · '+r.sales+' · '+String(r.q).split('/').pop(),'openP(\''+esc(r.q)+'\')','Kholo'))});
    (dc.items||[]).filter(function(x){return x.lvl==='e'}).forEach(function(x){T.push(row2(x.customer||x.quoteNo,x.text,'openP(\''+esc(x.quoteNo)+'\')','Kholo','bad'))});
    if(d.pendingRates)T.push(row2(d.pendingRates+' rate request','Sales e rate badlva kahyu che',"go('admin','req')",'Jovo','warn'));
    fuDue.forEach(function(f){T.push(row2('Follow-up: '+f.customer,nf(f.kW)+' kW'+(f.total?' · '+rs(f.total):'')+' · '+f.sales+(f.note?' · '+f.note:''),'openP(\''+esc(f.quoteNo)+'\')','Kholo'))});
