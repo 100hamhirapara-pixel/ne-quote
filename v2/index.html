@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202612310932"></script>
+<script src="config.js?v=202701020644"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202612310932';
+  var BUILD='202701020644';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -216,6 +216,10 @@ details.bx2[open]>summary{margin-bottom:8px}
 .bt.warn{background:#fffaf0;border-color:#f2d59b}.bt.warn b{color:var(--amb)}
 .csum{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.csum .chip{font-size:12px}
 @media(min-width:900px){.d4{grid-template-columns:repeat(4,1fr);max-width:1100px}.bt b{font-size:28px}}
+/* ===== UI v2.3 (2 Jan) ===== */
+.trk.flw .tk.l{color:#9aa5a0}.trk.flw .tk.l i{background:#f1f3f2;border-color:#d6dcd9;font-size:11px}
+.msg.lk{background:#f4f6f5;color:var(--mu);border:1px dashed #cfd8d3;margin-top:8px}
+.lyb{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -1039,6 +1043,85 @@ function cardSum(q){var d=S.cur,r=role(),out=[];if(!d||d.quote.quoteNo!==q.quote
   if(d.terms&&d.terms.mode)out.push('<span class="chip">'+esc(modeTxt(d.terms))+'</span>');
   return out.length?'<div class="csum">'+out.join('')+'</div>':''}
 
+/* ===================== NE Quote UI v2.3 (Soham 2 Jan 2027) =====================
+   1. Bill ma fakt "Avg units / month", farajiyat nahi (unit rate form ma nathi; juna quote no unit rate chhupo sachvay).
+   2. Quote form: pehla Layout (panel + layout + ganatri), pachhi "Baki vigat" ek j page par. "Layout badlo" thi fari layout.
+   3. Labour rule server ma (v1.14).
+   4. Project page: confirm pehla fakt Confirm. Payment / Challan / Site confirm pachhi j khule (pagla lock sathe dekhay).
+   5. Juna rate ni lambi list quote ma nahi: admin ne ek nani line + Items link. */
+function lyRows(){return [0,1,2,3].map(function(i){return {t:Number(v('lt'+i))||0,r:Number(v('lr'+i))||0,p:Number(v('lp'+i))||0,g:Number(v('lg'+i))||0,l:Number(v('ll'+i))||0}}).filter(function(x){return x.t>0&&x.r>0&&x.p>0})}
+function lyCalc(){var L=lyRows(),pu=Number(v('purlins'))||2,c={panels:0,mid:0,end:0,legs:0,bad:''};
+  L.forEach(function(x){var nR=x.t*x.r,seg=x.g+1;if(x.p<seg)c.bad='Row ma '+x.p+' panel ane '+x.g+' gap shakya nathi.';c.panels+=nR*x.p;c.end+=nR*2*pu*seg;c.mid+=nR*Math.max(0,x.p-seg)*pu;c.legs+=x.t*x.l});
+  var pn=$('panels');if(pn&&L.length&&(pn.value===''||pn.dataset.auto==='1')){pn.value=c.panels;pn.dataset.auto='1'}
+  onForm();var p=S.boot.panels.filter(function(x){return x.id===v('panelId')})[0],n=Number(v('panels'))||0,kw=p&&n?Math.round(n*p.wp/10)/100:0;
+  var s=$('lySum');if(s)s.innerHTML=L.length?'<b>'+c.panels+' panel</b>'+(kw&&n===c.panels?' · <b>'+kw+' kW</b>':'')+' · '+c.legs+' legs · Mid '+c.mid+' / End '+c.end+' clamp'+(c.bad?'<div style="color:var(--red)">'+esc(c.bad)+'</div>':'')+(n&&n!==c.panels?'<div style="color:var(--red)">Quote ma '+n+' panel, layout ma '+c.panels+'.</div>':''):'Layout bharo: dar line ma table, row/table, panel/row, gap, legs/table.';
+  S.ly=c;return c}
+function lyBar(){var c=S.ly||lyCalc(),p=S.boot.panels.filter(function(x){return x.id===v('panelId')})[0],n=Number(v('panels'))||0,kw=p&&n?Math.round(n*p.wp/10)/100:0;
+  var e=$('lyBar');if(e)e.innerHTML='<div class="cqbox lyb"><div><b>'+(n?n+' x '+esc(v('panelId')):'Panel nathi')+'</b>'+(kw?' · <b>'+kw+' kW</b>':'')+'<div class="mu">'+(c.panels?c.legs+' legs · Mid '+c.mid+' / End '+c.end+' clamp':'Layout nathi (legs ane clamp hath thi)')+'</div></div><button type="button" class="btn o s" onclick="qStep(1)">Layout badlo</button></div>'}
+function lyOk(){var miss=[];if(!v('panelId'))miss.push('panel');if(!(Number(v('panels'))>0))miss.push('panel sankhya ke layout');if(S.ly&&S.ly.bad)miss.push('layout sudharo');
+  if(miss.length){toast('Aa bharo: '+miss.join(', '),'e');return false}return true}
+quoteStep1ok=function(){return lyOk()};
+qStep=function(n){if(n===2&&S.qs!==2&&!lyOk())return;S.qs=n;[1,2].forEach(function(i){var e=$('st'+i);if(e)e.classList.toggle('hide',i!==n)});
+  [].forEach.call(($('stb')||{children:[]}).children,function(b,i){b.classList.toggle('on',i+1===n)});if(n===2)lyBar();window.scrollTo(0,0)};
+quoteForm=function(quoteNo,input){input=input||{};S.editNo=quoteNo;S.priced=false;S.ly=null;var b=S.boot;
+  var invs=b.inverters.map(function(i){return [i.id,i.id+(i.phase?' · '+i.phase:'')]});
+  var h='<div class="card"><h2>'+(quoteNo?'Navo version: '+esc(quoteNo):'Navo quote')+'</h2>'+
+  '<div class="stp" id="stb"><button type="button" onclick="qStep(1)">1 Layout</button><button type="button" onclick="qStep(2)">2 Baki vigat</button></div>'+
+  '<div id="st1"><h3>Panel</h3>'+panelPicker(input.panelId)+layoutBox(input)+
+  '<div class="msg ok" id="lySum" style="margin-top:8px"></div>'+
+  '<div class="row">'+inp('panels','No. of panels * (layout thi aape aave)',input.panels,'n')+'<div><label>System kW</label><input id="kwShow" disabled></div></div>'+
+  '<details class="bx"><summary>Layout haji nathi? Units thi andaji price</summary>'+
+   inp('avgUnits','Avg units / month (bill, farajiyat nahi)',input.avgUnits,'n')+'<input type="hidden" id="unitRate" value="'+esc(input.unitRate||'')+'">'+
+   '<div class="mu">Units ane panel pachhi brand dabavo: app panel sankhya ane inverter bharshe ane andaji price kadhshe.</div><div class="bar">'+['Deye','SolarEdge','Zenergize'].map(function(g){return '<button type="button" class="btn o s" onclick="quickQuote(\''+g+'\')">'+g+'</button>'}).join('')+'</div><div class="mu" id="qqNote"></div></details>'+
+  '<div class="bar"><button type="button" class="btn w" onclick="qStep(2)">Layout barabar, aagal: baki vigat</button></div></div>'+
+  '<div id="st2"><div id="lyBar"></div>'+
+  '<h3>Customer</h3>'+inp('customer','Customer name *',input.customer)+'<div class="row">'+inp('mobile','Mobile *',input.mobile,'','inputmode="tel"')+inp('city','City / area',input.city)+'</div>'+
+  '<label>Address *</label><textarea id="address" rows="2">'+esc(input.address||'')+'</textarea>'+
+  '<h3>System</h3><label>Package</label><div class="seg" id="pkg">'+['Standard','Premium'].map(function(p){return '<button type="button" class="'+((input.package||'Standard')===p?'on':'')+'" onclick="segPick(\'pkg\',this)">'+p+'</button>'}).join('')+'</div>'+
+  '<div class="mu" style="margin-top:6px"><a href="#" onclick="S.atab=\'\';packages();return false">Package ma kai items che, jovo</a></div>'+
+  '<label>Inverter *</label>'+sel('inverterId',invs,input.inverterId,'Inverter select karo')+
+  '<div id="optBox" class="hide"><label>SolarEdge optimizer *</label>'+sel('optimizerKey',b.optimizers,input.optimizerKey,'Optimizer select karo')+'</div>'+
+  '<label>Panel frame (end + drain clamp aa pramane)</label>'+sel('frameMm',[['','Panel mujab (auto)'],['30','30 mm'],['35','35 mm']],input.frameMm||'')+
+  rateBox(input.rateOverrides||{})+
+  '<h3>Structure</h3><label>Fastener * (ek j)</label><div class="seg" id="fas">'+['SS Khilla','Anchor Fastener'].map(function(p){return '<button type="button" class="'+(input.fastener===p?'on':'')+'" onclick="segPick(\'fas\',this)">'+p+'</button>'}).join('')+'</div>'+
+  '<div class="row">'+inp('legs','No. of legs (khali = layout thi)',input.legs,'n')+inp('walkwayFt','FRP walkway (ft)',input.walkwayFt,'n')+'</div>'+
+  '<label class="mu">Steel pipe (nos)</label><div class="row">'+inp('p80x40','80x40',input.p80x40,'n')+inp('p60x40','60x40',input.p60x40,'n')+inp('p40x40','40x40',input.p40x40,'n')+'</div>'+
+  '<div class="row">'+inp('p100x100','100x100',input.p100x100,'n')+inp('p25x25','25x25',input.p25x25,'n')+inp('p25x50','25x50',input.p25x50,'n')+'</div>'+
+  '<div class="row">'+inp('midClamps','Mid clamp (khali = layout thi)',input.midClamps,'n')+inp('endClamps','End clamp (khali = layout thi)',input.endClamps,'n')+'</div>'+
+  '<details class="bx"><summary>String, cable, conduit (optional)</summary><div class="row">'+inp('strings','String (khali = auto)',input.strings,'n')+inp('voc','Panel Voc (V)',input.voc,'n')+inp('maxDcV','Inverter max DC V',input.maxDcV,'n')+'</div>'+
+  '<div class="mu">Voc ane max V nakho to app string suggest karshe. Khali hoy to 7 kW sudhi 1, upar 2 string.</div>'+
+  '<div class="row">'+inp('xlpeM','XLPE cable (m)',input.xlpeM,'n')+inp('trayM','FRP cable tray (m)',input.trayM,'n')+'</div>'+
+  '<label>Conduit size</label>'+sel('conduit',['20mm','25mm'],input.conduit||'20mm')+'</details>'+
+  '<h3>Subsidy ane charges</h3><label>Subsidy scheme</label>'+sel('scheme',[['PMSG RES','PM Surya Ghar (residential)'],['RWA','RWA / society'],['NO','Subsidy nahi']],input.scheme||'PMSG RES')+
+  '<div class="row">'+inp('geda','GEDA ₹',input.geda,'n')+inp('discom','DISCOM meter ₹',input.discom,'n')+'</div>'+
+  inp('offeredPrice','Final nakki rakam ₹ (GST sathe, discount pachhi; khali = list price)',input.offeredPrice,'n')+inp('note','Version note',input._note||'')+
+  payTermsBox(quoteNo,input)+
+  '<div class="bar"><button type="button" class="btn o" onclick="qStep(1)">Layout badlo</button><button class="btn w" onclick="price()">Price ganvo</button></div></div></div><div id="res"></div>';
+  $('app').innerHTML=h;
+  var s1=$('st1');s1.addEventListener('input',function(e){if(e.target.id==='panels')e.target.dataset.auto='0';if(e.target.id!=='avgUnits')lyCalc()});s1.addEventListener('change',function(){lyCalc()});
+  if(input.panels&&lyRows().length){var c0=lyCalc();$('panels').dataset.auto=Number(input.panels)===c0.panels?'1':'0'}
+  pickPanel('');lyCalc();qStep(quoteNo?2:1)};
+priceEst=function(){var input=formInput();input.estimate=true;call('apiPrice',S.token,input).then(function(r){S.last=null;S.priced=false;$('res').innerHTML='<div class="msg w"><b>Andaji price</b> (structure default). Customer ne range kahi shako. Save mate layout ane baki vigat bharo, pachhi "Price ganvo".</div>'+resultHtml(r,false);$('res').scrollIntoView({behavior:'smooth'})}).catch(err)};
+var resultHtml0=resultHtml;
+resultHtml=function(r,canSave){var h=resultHtml0(r,canSave),m=r&&r.meta;
+  if(role()==='ADMIN'&&m&&m.staleRates>0){var line='<div class="mu" style="margin-top:6px">'+m.staleRates+' item na rate '+(m.staleDays||'')+'+ divas juna · <a href="#" onclick="admin(\'Items\');return false">Items ma update karo</a></div>';h=/<\/div>$/.test(h)?h.replace(/<\/div>$/,line+'</div>'):h+line}
+  return h};
+
+/* ---------- 4. Project page: flow wise ---------- */
+function preFinal(q){return q&&q.status!=='FINAL'}
+var track3=track;
+track=function(st,q){if(!preFinal(q))return track3(st,q);if(!st)return '';
+  var lost=q.status==='LOST',ap=q.status==='APPROVAL';
+  var steps=[['Quote','d'],[ap?'Approval':'Confirm',lost?'':'c'],['Payment','l'],['Challan','l'],['Site','l']];
+  return cardSum(q)+'<div class="trk flw">'+steps.map(function(x,i){return '<div class="tk '+x[1]+'"><i>'+(x[1]==='d'?'✓':x[1]==='l'?'🔒':i+1)+'</i><span>'+x[0]+'</span></div>'}).join('')+'</div>'+
+   '<div class="now'+(lost?' bad':'')+'">Hamna: <b>'+esc(st.now)+'</b>'+(lost?'':' · <span class="mu">Payment ane challan order confirm pachhi khulshe</span>')+'</div>'};
+var moreActs3=moreActs;
+moreActs=function(d){var o=moreActs3(d);if(preFinal(d.quote))o=o.filter(function(x){return !/payForm|challanDraft|stageForm/.test(x[1])});return o};
+var pTab3=pTab;
+pTab=function(){pTab3();var d=S.cur;if(!d||!preFinal(d.quote)||S.ptab!=='pay')return;var t=$('ptb');if(!t)return;
+  [].forEach.call(t.querySelectorAll('button'),function(b){if(/payForm/.test(b.getAttribute('onclick')||''))b.remove()});
+  t.insertAdjacentHTML('beforeend','<div class="msg lk">🔒 Payment entry order confirm pachhi. Pehla upar "Order confirm karo".</div>')};
+
 /* DEMO mode (?demo=1): khota data, kai save nathi thatu. Fakt design jova mate. */
 (function(){if(!/[?&]demo=1/.test(location.search))return;
 var Q1='NE/RES/26-27/101',Q2='NE/RES/26-27/102',Q3='NE/RES/26-27/103',Q4='NE/RES/26-27/104';
@@ -1095,6 +1178,26 @@ var g0=window.google;window.google={script:{get run(){var base=g0.script.run;var
  return new Proxy(r,{get:function(t,p){if(p in t)return t[p];var res={apiBoard:B,apiProjectStages:PS,apiQuoteCheck:QC}[p];
   if(res!==undefined)return function(){setTimeout(function(){var x=JSON.parse(JSON.stringify(res));if(p==='apiBoard'){var ro=(location.search.match(/role=([A-Z]+)/)||[])[1]||'ADMIN';x.role=ro;if(ro==='SALES'){x.rows=x.rows.filter(function(r){return r.sales==='Ajay'});x.sales=[x.sales[0]];x.rows.forEach(function(r){delete r.profit})}}t._s&&t._s(x)},120)};
   if(p==='apiUndoStage')return function(){setTimeout(function(){t._f&&t._f(new Error('DEMO: aa demo che, kai save nathi thatu.'))},80)};
+  var o=base.withSuccessHandler(t._s).withFailureHandler(t._f);return o[p]}})}}};
+})();
+
+/* DEMO v2.3: quote form (layout pehla) mate khota panel / inverter / price. */
+(function(){if(!/[?&]demo=1/.test(location.search))return;
+var PAN=[{id:'Adani 620W DCR',brand:'Adani',type:'DCR',wp:620,frame:30,perW:25,active:'YES'},{id:'Waaree 545W DCR',brand:'Waaree',type:'DCR',wp:545,frame:30,perW:22.5,active:'YES'}];
+var INV=[{id:'Deye 3 kW',group:'Deye',phase:'1-Phase'},{id:'Deye 4 kW',group:'Deye',phase:'1-Phase'},{id:'SolarEdge 3 kW',group:'SolarEdge',phase:'1-Phase'}];
+function price(inp){var p=PAN.filter(function(x){return x.id===inp.panelId})[0]||PAN[0],n=Number(inp.panels)||0,kw=Math.round(n*p.wp/10)/100,prem=inp.package==='Premium',lab=prem||kw<3?1200:900;
+ var L=[{section:'Panel',item:p.id,key:p.id,qty:n,unit:'Nos',rate:Math.round(p.perW*p.wp),amount:n*Math.round(p.perW*p.wp),material:true,sku:'NE-0001'},
+  {section:'Labour and overhead',item:'Fabrication labour',key:'Fabrication Labour '+(prem?'Premium':'Standard'),qty:kw,unit:'kW',rate:lab,amount:Math.round(kw*lab),material:false},
+  {section:'Labour and overhead',item:'Wiring labour',key:'Wiring Labour '+(prem?'Premium':'Standard'),qty:kw,unit:'kW',rate:lab,amount:Math.round(kw*lab),material:false}];
+ var cost=L.reduce(function(s,l){return s+l.amount},0)+Math.round(kw*30000),profit=Math.round(cost*0.1),ex=cost+profit,gst=Math.round(ex*0.089),t=ex+gst,sub=kw>=3?78000:Math.round(kw*30000);
+ var lay=inp.layout&&inp.layout.length?{panels:inp.layout.reduce(function(s,x){return s+x.tables*x.rows*x.perRow},0)}:null;
+ return {errors:n?[]:['Panel sankhya lakho.'],blockers:[],warnings:[],suggestions:[],rateChanges:[],lines:L,
+  totals:{kW:kw,cost:cost,profit:profit,profitPct:10,priceEx:ex,gst:gst,gstPct:8.9,total:t,listTotal:t,bottomTotal:Math.round(t*0.97),geda:0,discom:0,payable:t,subsidy:sub,net:t-sub,roi:null},
+  meta:{panel:{id:p.id},inverter:{id:inp.inverterId||'-'},phase:'1-Phase',package:inp.package||'Standard',scheme:inp.scheme||'PMSG RES',panels:n,legs:inp.legs||'-',frame:p.frame,strings:1,mid:'-',end:'-',layout:lay,staleRates:12,staleDays:42}}}
+var g0=window.google;window.google={script:{get run(){var base=g0.script.run;var r={_s:null,_f:null,withSuccessHandler:function(f){this._s=f;return this},withFailureHandler:function(f){this._f=f;return this}};
+ return new Proxy(r,{get:function(t,p){if(p in t)return t[p];
+  if(p==='apiPrice')return function(tok,inp){setTimeout(function(){var x=price(inp);var ro=(location.search.match(/role=([A-Z]+)/)||[])[1]||'ADMIN';if(ro!=='ADMIN'){delete x.meta.staleRates;x.lines=x.lines.filter(function(l){return l.material})}t._s&&t._s(x)},120)};
+  if(p==='apiBoot')return function(){var o=base.withSuccessHandler(function(b){b.panels=PAN;b.inverters=INV;b.optimizers=['S1400'];b.baseRates={steelKg:78};t._s&&t._s(b)}).withFailureHandler(t._f);return o.apiBoot.apply(o,arguments)};
   var o=base.withSuccessHandler(t._s).withFailureHandler(t._f);return o[p]}})}}};
 })();
 
