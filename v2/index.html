@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202701021432"></script>
+<script src="config.js?v=202701021433"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202701021432';
+  var BUILD='202701021433';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -62,7 +62,7 @@
           w.addEventListener('statechange',function(){
             if(w.state==='installed' && navigator.serviceWorker.controller){
               var b=document.createElement('div');
-              b.textContent='Navu version aavyu - tap karo';
+              b.textContent='New version ready - tap to update';
               b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 80px);z-index:99999;background:#1b7f3b;color:#fff;padding:12px 18px;border-radius:12px;font:600 15px system-ui,Roboto,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer';
               b.onclick=function(){ location.reload(); };
               document.body.appendChild(b);
