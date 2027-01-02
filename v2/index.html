@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202701021226"></script>
+<script src="config.js?v=202701021322"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202701021226';
+  var BUILD='202701021322';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -190,7 +190,7 @@ details.bx2[open]>summary{margin-bottom:8px}
  .modal{align-items:center}.modal .box{border-radius:16px;max-height:84vh}
 }
 @media(min-width:1400px){#ql,.cdg{grid-template-columns:repeat(3,1fr)}}
-.chips::-webkit-scrollbar{display:none}.chips{scrollbar-width:none}.chips.wr{flex-wrap:wrap;overflow:visible}
+.chips::-webkit-scrollbar{display:none}@media(max-width:899px){.vs{display:grid!important;grid-template-columns:repeat(3,1fr);overflow:visible}.vs .tl{flex:none}}.chips{scrollbar-width:none}.chips.wr{flex-wrap:wrap;overflow:visible}
 @media(max-width:899px){.vs{display:flex;overflow-x:auto;scrollbar-width:none}.vs::-webkit-scrollbar{display:none}.vs .tl{flex:0 0 104px}}
 @media(min-width:900px){#app>.card,#app>.bar,#app>.msg{max-width:860px}}
 /* ===== UI v2.1 (30 Dec): Owner desk, Site board, Quote check ===== */
@@ -402,10 +402,13 @@ function payTermsBox(quoteNo,input){var cur=(S.cur&&S.cur.quote&&S.cur.quote.quo
    (quoteNo?'<label style="font-weight:700"><input type="checkbox" id="ptok" style="width:auto"> Payment terms checked (updated above if changed)</label>':'')}
 function ptSum(){var s=Number(v('pa_'))+Number(v('pm_'))+Number(v('pf_'));$('ptsum').innerHTML='Total: <b style="color:'+(s===100?'var(--g)':'var(--red)')+'">'+s+'%</b>'}
 function urCheck(){var u=Number(v('unitRate'));if(u>20)toast('Unit rate ₹'+u+'? This is ₹ per unit (e.g. 8), not the full bill.','e')}
-function layoutBox(input){var L=input.layout&&input.layout.length?input.layout:[{}];while(L.length<4)L.push({});
-  return '<h3>Panel layout (for clamp count)</h3><div class="mu">Each line: number of tables, rows per table, panels per row (excluding gaps), gaps per row (empty panel spaces), and legs per table.</div>'+
-   L.map(function(t,i){return '<div class="row">'+inp('lt'+i,'Table',t.tables,'n')+inp('lr'+i,'Row/table',t.rows,'n')+inp('lp'+i,'Panel/row',t.perRow,'n')+inp('lg'+i,'Gap/row',t.gaps,'n')+inp('ll'+i,'Legs/table',t.legs,'n')+'</div>'}).join('')+
+function layoutBox(input){var L=input.layout&&input.layout.length?input.layout.slice():[{tables:1,gaps:0}];var used=L.length;while(L.length<4)L.push({});
+  /* v2.6 (Soham 2 Jan): ek j line dekhay (Table 1, Gap 0 pehlethi). Biji size hoy to "+ Add another table size". */
+  return '<h3>Panel layout</h3><div class="mu">One line per table size: tables, rows per table, panels per row, empty gaps per row, legs per table.</div>'+
+   L.map(function(t,i){return '<div class="row ly'+(i>=used?' hide':'')+'" id="lyr'+i+'">'+inp('lt'+i,'Tables',t.tables,'n')+inp('lr'+i,'Rows',t.rows,'n')+inp('lp'+i,'Panels/row',t.perRow,'n')+inp('lg'+i,'Gaps/row',t.gaps,'n')+inp('ll'+i,'Legs/table',t.legs,'n')+'</div>'}).join('')+
+   '<div class="bar" id="lyAdd"'+(used>=4?' style="display:none"':'')+'><button type="button" class="btn o s" onclick="lyAddRow()">+ Add another table size</button></div>'+
    '<label>Purlin per panel</label>'+sel('purlins',[['2','2 purlin'],['3','3 purlin']],String(input.purlins||'2'))}
+function lyAddRow(){for(var i=1;i<4;i++){var r=$('lyr'+i);if(r&&r.classList.contains('hide')){r.classList.remove('hide');if(!v('lt'+i))$('lt'+i).value=1;if(!v('lg'+i))$('lg'+i).value=0;if(i===3)$('lyAdd').style.display='none';$('lr'+i).focus();return}}}
 var RF=[['panelPerW','Panel ₹/W'],['steelKg','Steel ₹/kg'],['wire25','Wire 2.5 sqmm ₹/m'],['wire4','Wire 4 sqmm ₹/m'],['wire6','Wire 6 sqmm ₹/m'],['laWire','LA wire ₹/m']];
 function rateBox(ov){var b=S.boot.baseRates||{};if(role()!=='ADMIN'&&role()!=='SALES')return '';
   return '<h3>Rates (current prices; changes go for approval)</h3><div class="row" style="flex-wrap:wrap">'+RF.filter(function(f){return f[0]==='panelPerW'||(b[f[0]]!==null&&b[f[0]]!==undefined)}).map(function(f){
@@ -730,8 +733,9 @@ function today(){var r=role(),isA=r==='ADMIN';$('app').innerHTML='<div class="em
      tile(ac.dueCount,'Payment due',0,"S.accF='due';go('acc')",ac.dueCount?'warn':'')+tile(dl,'Delivery pending',0,"S.chF='pend';go('challan')",dl?'warn':'')+tile(dn,'Completion pending',0,"S.chF='inst';go('challan')")+'</div>'}
    // karvanu
    var todo='';
-   apr.forEach(function(x){todo+=row2('Approval: '+x.customer,x.quoteNo+' · Rev '+rev(x.ver)+' · '+x.sales,'openP(\''+esc(x.quoteNo)+'\','+Number(x.ver)+')','View','warn')});
-   if(d.pendingRates)todo+=row2(d.pendingRates+' rate request','Sales requested a rate change',"go('admin','req')",'View','warn');
+   var sal=r==='SALES';
+   apr.forEach(function(x){todo+=row2((sal?'Waiting for owner approval: ':'Approval: ')+x.customer,x.quoteNo+' · Rev '+rev(x.ver)+' · '+x.sales,'openP(\''+esc(x.quoteNo)+'\','+Number(x.ver)+')',sal?'›':'View',sal?'':'warn')});
+   if(d.pendingRates)todo+=sal?row2(d.pendingRates+' rate request waiting for owner','The new rate applies after approval',"go('rates')",'›'):row2(d.pendingRates+' rate request','Sales requested a rate change',"go('admin','req')",'View','warn');
    if(isA&&dc&&dc.items)dc.items.filter(function(x){return x.lvl==='e'}).slice(0,6).forEach(function(x){todo+=row2(x.customer||x.quoteNo,x.text,'openP(\''+esc(x.quoteNo)+'\')','Open','bad')});
    h+='<div class="twocol">'+sec('To do'+(todo?'':' <span class="chip f">OK</span>'),todo||empty('No approvals or errors right now.'));
    // aaje follow-up
@@ -851,8 +855,8 @@ function accounts(){hdr('Account',false);call('apiAccounts',S.token,S.month).the
   var h='<div class="vs">'+tile(rsK(d.dueNow),'Due now ('+d.dueCount+')',f==='due',"S.accF='due';accounts()",d.dueCount?'warn':'')+tile(rsK(d.outstanding),'Total balance',f==='bal',"S.accF='bal';accounts()")+tile(rsK(d.monthReceived),'Received this month',f==='all',"S.accF='all';accounts()")+'</div>';
   var L=d.list.filter(function(x){return f==='all'||(f==='due'?x.due>0:x.balance>0)});
   h+=L.length?'<div class="cdg">'+L.map(function(x){return '<div class="cd" onclick="openP(\''+esc(x.quoteNo)+'\')"><div class="a"><span>'+esc(x.customer)+'</span>'+(x.due>0?'<span class="chip p">Due '+rs(x.due)+'</span>':(x.balance>0?'<span class="chip">Balance '+rs(x.balance)+'</span>':'<span class="chip f">Paid</span>'))+'</div>'+
-   '<div class="b">'+nf(x.kW)+' kW · '+esc(x.sales)+' · Total '+rs(x.total)+' · Received '+rs(x.paid)+'<br>Now: '+esc(x.stage)+' → '+x.needPct+'% due'+(x.terms?'':' · <b style="color:var(--red)">no terms</b>')+'</div>'+bar2(x.paidPct)+
-   '<div class="acts"><button class="ib p" onclick="event.stopPropagation();payForm(\''+esc(x.quoteNo)+'\')">+ Payment</button>'+(x.terms?'':'<button class="ib" onclick="event.stopPropagation();S.cur=null;termsForm(\''+esc(x.quoteNo)+'\',0)">Add terms</button>')+'</div></div>'}).join('')+'</div>':empty('Nothing in this list.');
+   '<div class="b">'+nf(x.kW)+' kW · '+esc(x.sales)+' · Total '+rs(x.total)+' · Received '+rs(x.paid)+'<br>Now: '+esc(x.stage)+' → '+x.needPct+'% due'+(x.terms?'':' · <b style="color:var(--red)">no terms</b>')+(x.subPending>0?'<br><span class="chip">Subsidy pending '+rs(x.subPending)+'</span>':'')+'</div>'+bar2(x.paidPct)+
+   '<div class="acts"><button class="ib p" onclick="event.stopPropagation();payForm(\''+esc(x.quoteNo)+'\')">+ Payment</button>'+(x.due>0?telA(x.mobile)+waRem(x):'')+(x.terms?'':'<button class="ib" onclick="event.stopPropagation();S.cur=null;termsForm(\''+esc(x.quoteNo)+'\',0)">Add terms</button>')+'</div></div>'}).join('')+'</div>':empty('Nothing in this list.');
   h+='<details class="bx2"><summary>Latest payments ('+d.recent.length+')</summary>'+(d.recent.length?d.recent.map(function(p){return '<div class="r2"><div><b>'+rs(p.amount)+'</b><div class="mu">'+esc(p.date)+' · '+esc(p.quoteNo)+' · '+esc(p.mode)+'</div></div></div>'}).join(''):empty('No payments yet.'))+'</details>';
   h+='<div class="kpis" style="margin-top:10px">'+kpi(d.orders,'Order')+kpi(rsK(d.value),'Order ₹')+kpi(rsK(d.received),'Total received')+kpi(rsK(d.outstanding),'Total balance')+'</div>';
   $('app').innerHTML=h}).catch(err)}
@@ -908,7 +912,7 @@ function desk(){$('app').innerHTML='<div class="em">Loading…</div>';S.fy='';
     bigTile(k.openQuotes,'Open quotes',rsK(k.openValue)+(k.openProfit!==null?' · profit '+rsK(k.openProfit):''),"go('pipe')")+
     bigTile(k.running,'Running sites',late?late+' stuck ('+WAITRED+'+ days)':'none stuck',"S.siteF='"+(late?'late':'all')+"';go('site')",late?'warn':'')+
     bigTile(rsK(k.dueNow),'Payment due now',dueN+' customer',"S.accF='due';go('acc')",k.dueNow?'warn':'')+
-    bigTile(k.sendPending+' / '+k.pickupPending,'Material',k.sendPending+' to send · '+k.pickupPending+' pickup',"S.siteF='"+(k.sendPending?'send':'pick')+"';go('site')",(k.sendPending||k.pickupPending)?'warn':'')+'</div>';
+    bigTile(k.sendPending+' to send','Material',k.pickupPending+' pickup pending',"S.siteF='"+(k.sendPending?'send':'pick')+"';go('site')",(k.sendPending||k.pickupPending)?'warn':'')+'</div>';
    var T=[],apr=d.pendingApproval||[],fuDue=(d.followUps||[]).filter(function(f){return f.due});
    apr.forEach(function(x){T.push(row2('Approval: '+x.customer,'Rev '+rev(x.ver)+' · '+x.sales,'openP(\''+esc(x.quoteNo)+'\','+Number(x.ver)+')','View','warn'))});
    /* v2.3 (Soham 2 Jan): navu/chalu quote ne follow-up date na hoy to desk par dekhay, koi quote chhupay nahi */
@@ -960,7 +964,7 @@ function site(){$('app').innerHTML='<div class="em">Loading…</div>';loadBoard(
   var send=run.filter(function(x){return x.pending>0}),pick=run.filter(function(x){return (x.next||[]).some(function(n){return /return|pickup/i.test(n)})}),late=run.filter(function(x){return (x.wait||0)>=WAITRED});
   var h=fyChips(b.fy,'site')+'<div class="vs">'+tile(run.length,'Running sites',f==='all',"S.siteF='all';site()")+tile(send.length,'Material to send',f==='send',"S.siteF='send';site()",send.length?'warn':'')+
    tile(pick.length,'Pickup pending',f==='pick',"S.siteF='pick';site()",pick.length?'warn':'')+tile(late.length,WAITRED+'+ days stuck',f==='late',"S.siteF='late';site()",late.length?'warn':'')+tile(F.length-run.length,'Done',f==='done',"S.siteF='done';site()")+'</div>';
-  h+='<div class="chips">'+b.stagesList.map(function(n){var c=run.filter(function(x){return colOf(x)===n}).length;return '<button class="cp'+(f==='st:'+n?' on':'')+'" onclick="S.siteF=\'st:'+esc(n).replace(/'/g,"\\'")+'\';site()">'+esc(n)+' '+c+'</button>'}).join('')+'</div>';
+  h+='<div class="chips wr">'+b.stagesList.map(function(n){var c=run.filter(function(x){return colOf(x)===n}).length;return '<button class="cp'+(f==='st:'+n?' on':'')+'" onclick="S.siteF=\'st:'+esc(n).replace(/'/g,"\\'")+'\';site()">'+esc(n)+' '+c+'</button>'}).join('')+'</div>';
   var L=f==='send'?send:f==='pick'?pick:f==='late'?late:f==='done'?F.filter(function(x){return x.closed}):f.indexOf('st:')===0?run.filter(function(x){return colOf(x)===f.slice(3)}):run;
   L=L.slice().sort(function(x,y){return (y.wait||0)-(x.wait||0)});
   var canSt=r==='ADMIN'||r==='STORE'||r==='SALES',canMake=r==='ADMIN'||r==='STORE';
@@ -968,8 +972,8 @@ function site(){$('app').innerHTML='<div class="em">Loading…</div>';loadBoard(
    return '<div class="cd" onclick="openP(\''+esc(x.q)+'\')"><div class="a"><span>'+esc(x.cust)+'</span>'+waitChip(x.closed?null:x.wait)+'</div>'+
     '<div class="b">'+nf(x.kW)+' kW · '+esc(x.city||'')+' · '+esc(x.sales||'')+'<br>Now: <b>'+esc(x.stage)+'</b>'+(x.stageDate?' ('+dshort(x.stageDate)+')':'')+(nx?' → next: <b>'+esc(nx)+'</b>':' ✓ done')+
     (x.pending>0?'<br><span style="color:var(--amb)">'+x.pending+' items to send</span>':'')+(money&&x.balance>0?'<br>Balance '+rs(x.balance)+(x.due>0?' · due now '+rs(x.due):''):'')+(money&&!x.mode&&!x.closed?'<br><span style="color:var(--red)">No payment mode</span>':'')+'</div>'+
-    stageDots(x)+bar2(p)+
-    '<div class="acts">'+(canMake&&x.pending>0?'<button class="ib p" onclick="event.stopPropagation();challanDraft(\''+esc(x.q)+'\')">Create challan</button>':'')+(canSt&&nx?'<button class="ib'+(x.pending>0?'':' p')+'" onclick="event.stopPropagation();stageForm(\''+esc(x.q)+'\')">✓ '+esc(nx)+'</button>':'')+'</div></div>'}).join('')+'</div>':empty('Nothing in this list.');
+    stageDots(x)+(x.items?'<div class="mu" style="margin-top:4px">Material sent: '+gone+' of '+x.items+' items</div>'+bar2(p):'')+
+    siteActs(x,r,nx,canSt,canMake)+'</div>'}).join('')+'</div>':empty('Nothing in this list.');
   $('app').innerHTML=h}).catch(err)}
 function stageDots(x){if(!x.names)return '';return '<div class="dots">'+x.names.map(function(n){var d=x.done&&x.done[n];return '<i class="'+(d?'d':((x.next||[]).indexOf(n)>=0?'c':''))+'" title="'+esc(n)+(d?' '+d:'')+'"></i>'}).join('')+'</div>'}
 
@@ -1107,21 +1111,26 @@ quoteForm=function(quoteNo,input){input=input||{};S.editNo=quoteNo;S.priced=fals
   '<div class="mu" style="margin-top:6px"><a href="#" onclick="S.atab=\'\';packages();return false">See items in each package</a></div>'+
   '<label>Inverter *</label>'+sel('inverterId',invs,input.inverterId,'Select inverter')+
   '<div id="optBox" class="hide"><label>SolarEdge optimizer *</label>'+sel('optimizerKey',b.optimizers,input.optimizerKey,'Select optimizer')+'</div>'+
-  '<label>Panel frame (sets end + drain clamp)</label>'+sel('frameMm',[['','As per panel (auto)'],['30','30 mm'],['35','35 mm']],input.frameMm||'')+
-  rateBox(input.rateOverrides||{})+
+  '<div class="mu" id="invNote"></div>'+
   '<h3>Structure</h3><label>Fastener * (choose one)</label><div class="seg" id="fas">'+['SS Khilla','Anchor Fastener'].map(function(p){return '<button type="button" class="'+(input.fastener===p?'on':'')+'" onclick="segPick(\'fas\',this)">'+p+'</button>'}).join('')+'</div>'+
-  '<div class="row">'+inp('legs','No. of legs (blank = from layout)',input.legs,'n')+inp('walkwayFt','FRP walkway (ft)',input.walkwayFt,'n')+'</div>'+
-  '<label class="mu">Steel pipe (nos)</label><div class="row">'+inp('p80x40','80x40',input.p80x40,'n')+inp('p60x40','60x40',input.p60x40,'n')+inp('p40x40','40x40',input.p40x40,'n')+'</div>'+
-  '<div class="row">'+inp('p100x100','100x100',input.p100x100,'n')+inp('p25x25','25x25',input.p25x25,'n')+inp('p25x50','25x50',input.p25x50,'n')+'</div>'+
+  '<label>Steel pipe (nos)</label><div class="row">'+inp('p80x40','80x40',input.p80x40,'n')+inp('p60x40','60x40',input.p60x40,'n')+inp('p40x40','40x40',input.p40x40,'n')+'</div>'+
+  '<div id="pipeHint"></div>'+
+  inp('walkwayFt','FRP walkway (ft)',input.walkwayFt,'n')+
+  '<h3>Subsidy and price</h3><label>Subsidy scheme</label>'+sel('scheme',[['PMSG RES','PM Surya Ghar (residential)'],['RWA','RWA / society'],['NO','No subsidy']],input.scheme||'PMSG RES')+
+  inp('offeredPrice','Final agreed amount ₹ (incl. GST, after discount; blank = list price)',input.offeredPrice,'n')+
+  payTermsBox(quoteNo,input)+
+  '<details class="bx" id="moreBox"'+(moreUsed(input)?' open':'')+'><summary>More (optional): rates, other pipes, clamps, cable, GEDA / DISCOM</summary>'+
+  rateBox(input.rateOverrides||{})+
+  '<label>Panel frame (sets end + drain clamp)</label>'+sel('frameMm',[['','As per panel (auto)'],['30','30 mm'],['35','35 mm']],input.frameMm||'')+
+  '<div class="row">'+inp('legs','No. of legs (blank = from layout)',input.legs,'n')+inp('p100x100','Pipe 100x100',input.p100x100,'n')+'</div>'+
+  '<div class="row">'+inp('p25x25','Pipe 25x25',input.p25x25,'n')+inp('p25x50','Pipe 25x50',input.p25x50,'n')+'</div>'+
   '<div class="row">'+inp('midClamps','Mid clamps (blank = from layout)',input.midClamps,'n')+inp('endClamps','End clamps (blank = from layout)',input.endClamps,'n')+'</div>'+
-  '<details class="bx"><summary>String, cable, conduit (optional)</summary><div class="row">'+inp('strings','Strings (blank = auto)',input.strings,'n')+inp('voc','Panel Voc (V)',input.voc,'n')+inp('maxDcV','Inverter max DC V',input.maxDcV,'n')+'</div>'+
+  '<div class="row">'+inp('strings','Strings (blank = auto)',input.strings,'n')+inp('voc','Panel Voc (V)',input.voc,'n')+inp('maxDcV','Inverter max DC V',input.maxDcV,'n')+'</div>'+
   '<div class="mu">Enter Voc and max V and the app will suggest strings. If blank: 1 string up to 7 kW, 2 above.</div>'+
   '<div class="row">'+inp('xlpeM','XLPE cable (m)',input.xlpeM,'n')+inp('trayM','FRP cable tray (m)',input.trayM,'n')+'</div>'+
-  '<label>Conduit size</label>'+sel('conduit',['20mm','25mm'],input.conduit||'20mm')+'</details>'+
-  '<h3>Subsidy and charges</h3><label>Subsidy scheme</label>'+sel('scheme',[['PMSG RES','PM Surya Ghar (residential)'],['RWA','RWA / society'],['NO','No subsidy']],input.scheme||'PMSG RES')+
+  '<label>Conduit size</label>'+sel('conduit',['20mm','25mm'],input.conduit||'20mm')+
   '<div class="row">'+inp('geda','GEDA ₹',input.geda,'n')+inp('discom','DISCOM meter ₹',input.discom,'n')+'</div>'+
-  inp('offeredPrice','Final agreed amount ₹ (incl. GST, after discount; blank = list price)',input.offeredPrice,'n')+inp('note','Version note',input._note||'')+
-  payTermsBox(quoteNo,input)+
+  inp('note','Version note',input._note||'')+'</details>'+
   '<div class="bar"><button type="button" class="btn o" onclick="qStep(1)">Change layout</button><button class="btn w" onclick="price()">Calculate price</button></div></div></div><div id="res"></div>';
   $('app').innerHTML=h;
   var s1=$('st1');s1.addEventListener('input',function(e){if(e.target.id==='panels')e.target.dataset.auto='0';if(e.target.id!=='avgUnits')lyCalc()});s1.addEventListener('change',function(){lyCalc()});
@@ -1129,9 +1138,7 @@ quoteForm=function(quoteNo,input){input=input||{};S.editNo=quoteNo;S.priced=fals
   pickPanel('');lyCalc();qStep(quoteNo?2:1)};
 priceEst=function(){var input=formInput();input.estimate=true;call('apiPrice',S.token,input).then(function(r){S.last=null;S.priced=false;$('res').innerHTML='<div class="msg w"><b>Estimated price</b> (default structure). You can give the customer a range. To save, fill the layout and other details, then tap "Calculate price".</div>'+resultHtml(r,false);$('res').scrollIntoView({behavior:'smooth'})}).catch(err)};
 var resultHtml0=resultHtml;
-resultHtml=function(r,canSave){var h=resultHtml0(r,canSave),m=r&&r.meta;
-  if(role()==='ADMIN'&&m&&m.staleRates>0){var line='<div class="mu" style="margin-top:6px">'+m.staleRates+' items have rates older than '+(m.staleDays||'')+'+ days · <a href="#" onclick="admin(\'Items\');return false">Update in Items</a></div>';h=/<\/div>$/.test(h)?h.replace(/<\/div>$/,line+'</div>'):h+line}
-  return h};
+resultHtml=function(r,canSave){return resultHtml0(r,canSave)}; /* v2.6 (Soham 2 Jan): juna rate ni line quote par nahi; fakt Setup > Items ma */
 
 /* ---------- 4. Project page: flow wise ---------- */
 function preFinal(q){return q&&q.status!=='FINAL'}
@@ -1333,6 +1340,58 @@ function opnHtml(x){return x&&x.openNotes?'<div class="opn">⚑ '+x.openNotes+' 
 var stageDots5=stageDots;stageDots=function(x){return opnHtml(x)+stageDots5(x)};
 var siteMini5=siteMini;siteMini=function(r){var h=siteMini5(r);return r&&r.openNotes?h.replace(/<\/div>$/,opnHtml(r)+'</div>'):h};
 
+/* v2.6 (Soham 2 Jan): design review na 14 sudhara. 1 pipe suggestion, 2 inverter auto, 5-8 site card / sales, 11 accounts reminder. */
+function moreUsed(i){i=i||{};var o=i.rateOverrides||{};return ['legs','p100x100','p25x25','p25x50','midClamps','endClamps','strings','voc','maxDcV','xlpeM','trayM','geda','discom','frameMm'].some(function(k){return i[k]!==undefined&&String(i[k]).trim()!==''&&String(i[k])!=='0'})||Object.keys(o).some(function(k){return k!=='panelPerW'&&o[k]!==''&&o[k]!==undefined&&S.boot.baseRates&&String(S.boot.baseRates[k])!==String(o[k])})}
+function waRem(x){var m=String(x.mobile||'').replace(/\D/g,'').slice(-10);if(m.length!==10)return '';
+  var t='Namaste '+(x.customer||'')+', this is a reminder from Navi Energy. Payment of '+rs(x.due)+' is now due for your solar plant ('+x.stage+'). Please share the payment details when done. Thank you.';
+  return '<a class="ib" target="_blank" href="https://wa.me/91'+m+'?text='+encodeURIComponent(t)+'" onclick="event.stopPropagation()">WhatsApp reminder</a>'}
+/* Site card na button: dar role ne potanu kaam */
+function siteActs(x,r,nx,canSt,canMake){var q=esc(x.q),b=[],main='';
+  var lc=x.lastCh,lcNo=lc?esc(lc.no):'';
+  /* pehla chalu challan nu loading / unloading (aaj nu kaam), pachhi navo challan */
+  if((r==='STORE'||r==='ADMIN')&&lc&&!lc.loaded)b.push('<button class="ib p" onclick="event.stopPropagation();loadCheck(\''+lcNo+'\')">Loading check</button>'),main='ld';
+  else if((r==='STORE'||r==='ADMIN'||r==='SALES')&&lc&&lc.loaded&&!lc.unloaded)b.push('<button class="ib p" onclick="event.stopPropagation();unloadCheck(\''+lcNo+'\')">Unloading check</button>'),main='ul';
+  if(canMake&&x.pending>0)b.push('<button class="ib'+(main?'':' p')+'" onclick="event.stopPropagation();challanDraft(\''+q+'\')">Create challan</button>'),main=main||'ch';
+  if(r==='ACCOUNTS'&&x.due>0)b.push('<button class="ib p" onclick="event.stopPropagation();payForm(\''+q+'\')">+ Payment</button>'),main=main||'pay';
+  if(canSt&&nx)b.push('<button class="ib'+(main?'':' p')+'" onclick="event.stopPropagation();stageForm(\''+q+'\')">✓ '+esc(nx)+'</button>');
+  return b.length?'<div class="acts">'+b.join('')+'</div>':''}
+/* Sales / My work na site: have kayo stage */
+var siteMini6=siteMini;siteMini=function(r){var h=siteMini6(r);if(!r||!r.stage)return h;var nx=(r.next||[])[0];
+  var line='<div class="mu">Now: <b>'+esc(r.stage)+'</b>'+(nx?' → next: '+esc(nx):' ✓ done')+'</div>';return h.replace('</b><div class="mu">','</b>'+line+'<div class="mu">')};
+/* 2: inverter aapoaap (tamaro rule: DC thi najik nu nanu, overload max %; single phase max kW) */
+function invFit(kw,brand){var R=S.boot.invRule||{},ovl=isNaN(Number(R.ovl))?25:Number(R.ovl),up=Number(R.up),sp=isNaN(Number(R.sp))?6:Number(R.sp),min=kw/(1+ovl/100);
+  var ph=function(i){var p=String(i.phase||'');return /3/.test(p)?'3Ph':(/1/.test(p)?'1Ph':(Number(i.kW)>sp?'3Ph':'1Ph'))};
+  return S.boot.inverters.filter(function(i){if(i.active&&String(i.active).toUpperCase()==='NO')return false;if(i.priced===false)return false;if(brand&&i.group!==brand&&i.brand!==brand)return false;var k=Number(i.kW);
+    if(k<min-1e-9)return false;if(!isNaN(up)&&k>kw*(1+up/100)+1e-9)return false;return ph(i)===(Math.max(kw,k)>sp?'3Ph':'1Ph')}).sort(function(a,b){return Number(a.kW)-Number(b.kW)})}
+function curKw(){var p=S.boot.panels.filter(function(x){return x.id===v('panelId')})[0],n=Number(v('panels'))||0;return p&&n?Math.round(n*p.wp/10)/100:0}
+function invAuto(){var sEl=$('inverterId'),nEl=$('invNote');if(!sEl||!nEl)return;var kw=curKw();if(!kw){nEl.innerHTML='';return}
+  var cur=S.boot.inverters.filter(function(i){return i.id===sEl.value})[0],brand=cur?(cur.group||cur.brand):'';
+  var brands=[];S.boot.inverters.forEach(function(i){var g=i.group||i.brand;if(brands.indexOf(g)<0)brands.push(g)});
+  var fit=function(g){return invFit(kw,g)[0]};
+  if(!sEl.value||sEl.dataset.auto==='1'){var all=brand?[]:invFit(kw,'').sort(function(a,b){return (a.rk===undefined?999:a.rk)-(b.rk===undefined?999:b.rk)||Number(a.kW)-Number(b.kW)}),f=brand?fit(brand):all[0];if(f&&sEl.value!==f.id){sEl.value=f.id;sEl.dataset.auto='1';onForm()}cur=f||cur}
+  var ok=cur&&invFit(kw,cur.group||cur.brand).some(function(i){return i.id===cur.id});
+  var alt=brands.map(function(g){var f=fit(g);return f&&(!cur||f.id!==cur.id)?'<button type="button" class="cp" onclick="invPick(\''+esc(f.id)+'\')">'+esc(f.id)+'</button>':''}).join('');
+  nEl.innerHTML=(cur?(ok?'<span style="color:var(--g)">✓ '+esc(cur.id)+' fits '+kw+' kW'+(sEl.dataset.auto==='1'?' (picked by rule)':'')+'</span>':'<span style="color:var(--red)">'+esc(cur.id)+' does not fit '+kw+' kW as per the inverter rule. Pick one below.</span>'):'No inverter fits '+kw+' kW in the list.')+
+   (alt?'<div class="chips wr" style="margin-top:4px">'+alt+'</div>':'')}
+function invPick(id){var e=$('inverterId');e.value=id;e.dataset.auto='0';onForm();invAuto()}
+/* 1: pipe suggestion juna quote parthi (same layout) */
+function lySig(){return lyRows().map(function(x){return x.t+'x'+x.r+'x'+x.p+(x.g?'g'+x.g:'')}).sort().join('+')}
+var PIPE_K=[['p80x40','80x40'],['p60x40','60x40'],['p40x40','40x40'],['p100x100','100x100'],['p25x25','25x25'],['p25x50','25x50']];
+function pipeHint(){var e=$('pipeHint');if(!e)return;var H=S.boot.pipeHints||[],sig=lySig(),n=Number(v('panels'))||0;
+  var same=sig?H.filter(function(h){return h.sig===sig}):[],near=!same.length&&n?H.filter(function(h){return h.n===n}):[],L=(same.length?same:near).slice().sort(function(a,b){return (b.fin?1:0)-(a.fin?1:0)||String(b.d).localeCompare(String(a.d))});
+  if(!L.length){e.innerHTML='<div class="mu">No past quote with this layout yet. Enter pipes by hand.</div>';return}
+  var best=L[0],txt=function(h){return PIPE_K.filter(function(k){return h.pipes[k[0]]}).map(function(k){return k[1]+' × '+nf(h.pipes[k[0]])}).join(', ')};
+  var blank=PIPE_K.every(function(k){var x=$(k[0]);return !x||!x.value});
+  if(blank&&same.length){PIPE_K.forEach(function(k){var x=$(k[0]);if(x&&best.pipes[k[0]])x.value=best.pipes[k[0]]});S.pipeAuto=best.no}
+  var filled=S.pipeAuto===best.no&&PIPE_K.every(function(k){var x=$(k[0]);return !x||String(x.value||'')===String(best.pipes[k[0]]||'')});
+  e.innerHTML='<div class="msg'+(filled?' w':' ok')+'" style="margin-top:6px">'+(same.length?'Same layout':'Same panel count ('+n+')')+' in past quote'+(L.length>1?'s':'')+': '+
+   L.slice(0,3).map(function(h){return '<b>'+esc(txt(h))+'</b> · quote '+esc(h.no)+(h.fin?' (order)':'')}).join('<br>')+
+   (filled?'<div>Filled from quote '+esc(best.no)+'. Please check: roof height and legs can change the pipes.</div>':'<div class="bar"><button type="button" class="btn o s" onclick="pipeUse()">Use '+esc(txt(best))+'</button></div>')+'</div>';
+  S.pipeBest=best}
+function pipeUse(){var b=S.pipeBest;if(!b)return;PIPE_K.forEach(function(k){var x=$(k[0]);if(x)x.value=b.pipes[k[0]]||''});S.pipeAuto=b.no;S.priced=false;pipeHint()}
+var lyBar6=lyBar;lyBar=function(){lyBar6();invAuto();pipeHint()};
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='inverterId'){e.target.dataset.auto='0';invAuto()}});
+
 /* DEMO mode (?demo=1): khota data, kai save nathi thatu. Fakt design jova mate. */
 (function(){if(!/[?&]demo=1/.test(location.search))return;
 var Q1='NE/RES/26-27/101',Q2='NE/RES/26-27/102',Q3='NE/RES/26-27/103',Q4='NE/RES/26-27/104';
@@ -1349,7 +1408,7 @@ apiDashboard:{month:'2026-12',fy:'FY 26-27',m:{quotes:14,kW:62.4,value:2950000,f
  followUps:[{quoteNo:Q1,customer:'Ramesh Patel',mobile:'9000000001',kW:'3.72',total:181000,sales:'Ajay',days:2,next:'2026-12-30',note:'Will reply tomorrow after checking the bill',due:true},{quoteNo:Q3,customer:'Hetal Desai',mobile:'9000000003',kW:'5.58',total:262000,sales:'Ajay',days:4,next:'',note:'Discussing loan',due:true},{quoteNo:'NE/RES/26-27/105',customer:'Jignesh Modi',mobile:'9000000005',kW:'4.34',total:205000,sales:'Soham',days:1,next:'2027-01-02',note:'',due:false}],
  followDue:2,openCount:7,history:[],team:{month:[{name:'Ajay',quotes:9,open:4,closed:3,lost:2,due:2,closedKw:12.4,conv:33},{name:'Soham',quotes:5,open:3,closed:2,lost:0,due:0,closedKw:8.7,conv:40}],fy:[],all:[]}},
 apiAccounts:{month:'2026-12',orders:5,value:1040000,received:310000,outstanding:730000,dueNow:198000,dueCount:2,monthReceived:120000,
- list:[{quoteNo:Q2,customer:'Mahesh Joshi',sales:'Ajay',kW:'4.96',total:236000,paid:23600,balance:212400,paidPct:10,terms:'10/80/10',stage:'Structure + material sent',needPct:90,due:188800},{quoteNo:'NE/RES/26-27/098',customer:'Nita Vora',sales:'Soham',kW:'3.1',total:152000,paid:142800,balance:9200,paidPct:94,terms:'10/80/10',stage:'Work complete',needPct:100,due:9200},{quoteNo:'NE/RES/26-27/096',customer:'Bhavesh Rana',sales:'Ajay',kW:'6.2',total:290000,paid:290000,balance:0,paidPct:100,terms:'10/80/10',stage:'Done',needPct:100,due:0}],
+ list:[{quoteNo:Q2,customer:'Mahesh Joshi',sales:'Ajay',kW:'4.96',total:236000,paid:23600,balance:212400,paidPct:10,terms:'10/80/10',stage:'Structure + material sent',needPct:90,due:188800,mobile:'9000000001',subPending:78000},{quoteNo:'NE/RES/26-27/098',customer:'Nita Vora',sales:'Soham',kW:'3.1',total:152000,paid:142800,balance:9200,paidPct:94,terms:'10/80/10',stage:'Work complete',needPct:100,due:9200,mobile:'9000000002'},{quoteNo:'NE/RES/26-27/096',customer:'Bhavesh Rana',sales:'Ajay',kW:'6.2',total:290000,paid:290000,balance:0,paidPct:100,terms:'10/80/10',stage:'Done',needPct:100,due:0}],
  recent:[{date:'2026-12-29',quoteNo:Q2,amount:23600,mode:'UPI'},{date:'2026-12-27',quoteNo:'NE/RES/26-27/098',amount:120000,mode:'Bank'}]},
 apiSiteList:[{quoteNo:Q2,customer:'Mahesh Joshi',city:'Surat',kW:'4.96',items:30,pending:6,deliveries:1,lastDate:'2026-12-29',done:'',monthDeliveries:1},{quoteNo:'NE/RES/26-27/098',customer:'Nita Vora',city:'Surat',kW:'3.1',items:27,pending:0,deliveries:2,lastDate:'2026-12-22',done:'',monthDeliveries:2},{quoteNo:'NE/RES/26-27/096',customer:'Bhavesh Rana',city:'Bardoli',kW:'6.2',items:31,pending:0,deliveries:2,lastDate:'2026-12-12',done:'2026-12-18',monthDeliveries:2}],
 apiDataCheck:{items:[{lvl:'e',quoteNo:Q2,customer:'Mahesh Joshi',text:'Challan DC/RES/26-27/007 not posted as OUT in NE Stock: stock short (NE-0001 available 4, needed 6).'},{lvl:'w',quoteNo:Q2,customer:'Mahesh Joshi',text:'3 items have no NE Stock code.'}],oldRates:[],oldCount:12,warnDays:30},
@@ -1387,7 +1446,7 @@ var QC={quoteNo:'NE/RES/26-27/102',customer:'Mahesh Joshi',ver:2,rev:'1.1',date:
  lines:[{section:'Solar Panel',item:'Solar Panel 620W DCR (demo)',qty:8,unit:'Nos',rate:15500,rateDate:'2026-12-20',amount:124000,ok:true},{section:'Inverter',item:'Inverter 5 kW (demo)',qty:1,unit:'Nos',rate:22500,rateDate:'2026-12-20',amount:22500,ok:true},{section:'Structure',item:'Steel Pipe 80x40 (demo)',qty:4,unit:'Nos',rate:1450,rateDate:'2026-11-30',amount:5800,ok:true}]};
 var g0=window.google;window.google={script:{get run(){var base=g0.script.run;var r={_s:null,_f:null,withSuccessHandler:function(f){this._s=f;return this},withFailureHandler:function(f){this._f=f;return this}};
  return new Proxy(r,{get:function(t,p){if(p in t)return t[p];var res={apiBoard:B,apiProjectStages:PS,apiQuoteCheck:QC}[p];
-  if(res!==undefined)return function(){setTimeout(function(){var x=JSON.parse(JSON.stringify(res));if(p==='apiBoard'){var ro=(location.search.match(/role=([A-Z]+)/)||[])[1]||'ADMIN';x.role=ro;if(ro==='SALES'){x.rows=x.rows.filter(function(r){return r.sales==='Ajay'});x.sales=[x.sales[0]];x.rows.forEach(function(r){delete r.profit})}}t._s&&t._s(x)},120)};
+  if(res!==undefined)return function(){setTimeout(function(){var x=JSON.parse(JSON.stringify(res));if(p==='apiBoard'){var ro=(location.search.match(/role=([A-Z]+)/)||[])[1]||'ADMIN';x.role=ro;if(ro==='SALES'){x.rows=x.rows.filter(function(r){return r.sales==='Ajay'});x.sales=[x.sales[0]];x.rows.forEach(function(r){delete r.profit})}if(ro==='STORE'||ro==='SALES'&&0){x.rows.forEach(function(r){delete r.balance;delete r.due;delete r.paid;r.mode=''});x.kpi.outstanding=null;x.kpi.dueNow=null}if(ro==='STORE')x.rows.forEach(function(r){r.mode=''});x.rows.forEach(function(r){if(r.q==='NE/RES/26-27/102')r.lastCh={no:'DC/RES/26-27/007',loaded:false,unloaded:false}})}t._s&&t._s(x)},120)};
   if(p==='apiUndoStage')return function(){setTimeout(function(){t._f&&t._f(new Error('DEMO: this is a demo, nothing is saved.'))},80)};
   var o=base.withSuccessHandler(t._s).withFailureHandler(t._f);return o[p]}})}}};
 })();
@@ -1395,7 +1454,7 @@ var g0=window.google;window.google={script:{get run(){var base=g0.script.run;var
 /* DEMO v2.3: quote form (layout pehla) mate khota panel / inverter / price. */
 (function(){if(!/[?&]demo=1/.test(location.search))return;
 var PAN=[{id:'Adani 620W DCR',brand:'Adani',type:'DCR',wp:620,frame:30,perW:25,active:'YES'},{id:'Waaree 545W DCR',brand:'Waaree',type:'DCR',wp:545,frame:30,perW:22.5,active:'YES'}];
-var INV=[{id:'Deye 3 kW',group:'Deye',phase:'1-Phase'},{id:'Deye 4 kW',group:'Deye',phase:'1-Phase'},{id:'SolarEdge 3 kW',group:'SolarEdge',phase:'1-Phase'}];
+var INV=[{id:'Deye 3 kW',group:'Deye',kW:3,phase:'1Ph',rk:0},{id:'Deye 4 kW',group:'Deye',kW:4,phase:'1Ph',rk:2},{id:'Deye 6 kW 3Ph',group:'Deye',kW:6,phase:'3Ph'},{id:'SolarEdge 3 kW',group:'SolarEdge',kW:3,phase:'1Ph'},{id:'SolarEdge 4 kW',group:'SolarEdge',kW:4,phase:'1Ph'},{id:'Zenergize 4 kW',group:'Zenergize',kW:4,phase:'1Ph',rk:1}];
 function price(inp){var p=PAN.filter(function(x){return x.id===inp.panelId})[0]||PAN[0],n=Number(inp.panels)||0,kw=Math.round(n*p.wp/10)/100,prem=inp.package==='Premium',lab=prem||kw<3?1200:1000;
  var L=[{section:'Panel',item:p.id,key:p.id,qty:n,unit:'Nos',rate:Math.round(p.perW*p.wp),amount:n*Math.round(p.perW*p.wp),material:true,sku:'NE-0001'},
   {section:'Labour and overhead',item:'Fabrication labour',key:'Fabrication Labour '+(prem?'Premium':'Standard'),qty:kw,unit:'kW',rate:lab,amount:Math.round(kw*lab),material:false},
@@ -1410,7 +1469,7 @@ var g0=window.google;window.google={script:{get run(){var base=g0.script.run;var
   if(p==='apiPrice')return function(tok,inp){setTimeout(function(){var x=price(inp);var ro=(location.search.match(/role=([A-Z]+)/)||[])[1]||'ADMIN';if(ro!=='ADMIN'){delete x.meta.staleRates;x.lines=x.lines.filter(function(l){return l.material})}t._s&&t._s(x)},120)};
   if(p==='apiDesk')return function(tok,fy,mon){var run=function(fn,args,cb){var o=g0.script.run.withSuccessHandler(cb).withFailureHandler(t._f);o[fn].apply(o,args)};
    run('apiBoard',[tok,fy],function(bd){run('apiDashboard',[tok,mon],function(d){run('apiDataCheck',[tok],function(dc){t._s&&t._s({board:bd,dash:d,dc:dc})})})})};
-  if(p==='apiBoot')return function(){var o=base.withSuccessHandler(function(b){b.panels=PAN;b.inverters=INV;b.optimizers=['S1400'];b.baseRates={steelKg:78};t._s&&t._s(b)}).withFailureHandler(t._f);return o.apiBoot.apply(o,arguments)};
+  if(p==='apiBoot')return function(){var o=base.withSuccessHandler(function(b){b.panels=PAN;b.inverters=INV;b.invRule={ovl:25,up:10,sp:6};b.pipeHints=[{no:'101',n:8,sig:'1x2x4',legs:6,pipes:{p80x40:4,p60x40:3},fin:true,d:'2026-12-20'},{no:'105',n:8,sig:'1x2x4',legs:6,pipes:{p80x40:4,p60x40:4},fin:false,d:'2026-12-22'},{no:'099',n:6,sig:'1x2x3',legs:6,pipes:{p80x40:3,p60x40:3},fin:true,d:'2026-12-12'}];b.optimizers=['S1400'];b.baseRates={steelKg:78};t._s&&t._s(b)}).withFailureHandler(t._f);return o.apiBoot.apply(o,arguments)};
   var o=base.withSuccessHandler(t._s).withFailureHandler(t._f);return o[p]}})}}};
 })();
 
