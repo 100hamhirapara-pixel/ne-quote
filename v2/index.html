@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="config.js?v=202701020734"></script>
+<script src="config.js?v=202701021226"></script>
 <script>
 /* ===== NE Quote GitHub app: google.script.run -> Quote server (fetch) =====
    Screen e j chhe je Apps Script ma chhe. Fakt server sathe vaat fetch thi thay chhe.
    Server: Code.gs doPost (app:'ne-res'). PIN e j, niyam server na j. Aa file ma koi data ke PIN nathi. */
 (function(){
   var API=(window.NE_QUOTE_CONFIG||{}).RES_API_URL||'';
-  var BUILD='202701020734';
+  var BUILD='202701021226';
   window.NE_GH={ build:BUILD, api:!!API };
   function err_(m){ var e=new Error(m); e.name='ScriptError'; return e; }
   function call(fn,args,ok,fail,uo){
@@ -220,6 +220,20 @@ details.bx2[open]>summary{margin-bottom:8px}
 .trk.flw .tk.l{color:#9aa5a0}.trk.flw .tk.l i{background:#f1f3f2;border-color:#d6dcd9;font-size:11px}
 .msg.lk{background:#f4f6f5;color:var(--mu);border:1px dashed #cfd8d3;margin-top:8px}
 .lyb{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+/* v2.5: comment / open points, loading-unloading */
+.nbx{margin:10px 0 6px}.nbx .nop{background:#fdecea;border:1px solid #f1b0a8;border-left:5px solid var(--red,#c0392b);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.nbx .ncm{background:#fff8e1;border:1px solid #f3d98b;border-left:5px solid #e0a800;border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.nbx .nop>b,.nbx .ncm>b{display:block;font-size:13px;margin-bottom:4px}.nbx .nop>b{color:var(--red,#c0392b)}
+.ni{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:5px 0;border-top:1px dashed rgba(0,0,0,.08);font-size:13.5px}.ni:first-of-type{border-top:0}
+.ni .ns{display:inline-block;background:rgba(0,0,0,.06);border-radius:6px;padding:0 6px;font-size:11.5px;font-weight:700;margin-right:4px}
+.ni .ib{flex:0 0 auto}.nmore{font-size:12.5px;font-weight:700;color:var(--g3,#1b7f3b)}
+label.ck{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:13px;margin-top:8px}label.ck input{width:auto;margin-top:2px}
+.opn{margin-top:6px;background:#fdecea;color:#a93226;border-radius:8px;padding:4px 8px;font-size:12.5px;font-weight:600;line-height:1.35}
+.bxc{background:#fff;border:1px solid var(--bd,#dfe7e2);border-radius:12px;padding:6px 10px;margin:8px 0}.bxc.ok{border-color:#9bd3ae;background:#f3fbf5}.bxc.bad{border-color:#f1b0a8;background:#fff6f5}
+.bxh{display:flex;align-items:center;gap:8px;padding:4px 0 6px;font-size:14px}.bxh .ib{margin-left:auto}
+.lr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(0,0,0,.06)}.lr input[type=checkbox]{width:22px;height:22px;flex:0 0 auto}
+.lr .lt{flex:1;min-width:0;font-size:13.5px}.lr.ok .lt b{color:var(--g3,#1b7f3b)}.lr.bad .lt b{color:var(--red,#c0392b)}
+.bar.sticky{position:sticky;top:0;z-index:5;background:var(--bg,#f4f8f5);padding:6px 0}
 </style>
 </head>
 <body>
@@ -1134,6 +1148,191 @@ pTab=function(){pTab3();var d=S.cur;if(!d||!preFinal(d.quote)||S.ptab!=='pay')re
   [].forEach.call(t.querySelectorAll('button'),function(b){if(/payForm/.test(b.getAttribute('onclick')||''))b.remove()});
   t.insertAdjacentHTML('beforeend','<div class="msg lk">🔒 Payment entry opens after order confirmation. First tap "Confirm order" above.</div>')};
 
+/* ---------- v2.5 (Soham 2 Jan sanje): save pachhi screen tarat badlay, dar stage comment + open points, challan loading / unloading ---------- */
+WRITE=/^api(Save|Create|Add|Set|Decide|Request|Unlock|Reject|QuotePdf|ChallanPdf|FollowUp|Undo|Close|Bargain|MarkDone|Revoke|Admin(Set|AddRow))(?!Package)/;
+var DIRTY=/^api(Save|Create|Add|Set|Decide|Request|Unlock|Reject|FollowUp|Undo|Close|Bargain|MarkDone|Revoke|Admin(Set|AddRow))/;
+S.gen=0;
+/* Koi pan save thay etle juno desk / board copy kadhi nakho, jethi juno data na dekhay. */
+function markDirty(){S.gen=(S.gen||0)+1;S.board=null;S.boardAt=0;try{localStorage.removeItem('neDesk')}catch(e){}}
+var POST={};
+var call0=call;
+call=function(fn){if(S.pre&&S.pre.fn===fn){var x=S.pre.data;S.pre=null;var pp=Promise.resolve(JSON.parse(JSON.stringify(x)));S.lastPre=pp;return pp}
+  var p=call0.apply(null,arguments);
+  if(DIRTY.test(fn))p=p.then(function(r){markDirty();return r});
+  if(POST[fn])p=p.then(function(r){setTimeout(function(){try{POST[fn](r)}catch(e){}},0);return r});
+  return p};
+function preload(fn,data){S.pre={fn:fn,data:data}}
+
+/* Desk: taju data aave tyare e j data thi fari batave (biji vaar server call nahi). */
+deskData=function(){var key='neDesk',c=null,g=S.gen;try{c=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+  if(c&&c.t!==String(S.token).slice(-12))c=null;
+  var fresh=call('apiDesk',S.token,S.fy||'',S.month).then(function(x){if(g===S.gen){S.board=x.board;S.fy=x.board.fy;S.boardAt=Date.now();S.boardTok=S.token;try{localStorage.setItem(key,JSON.stringify({t:String(S.token).slice(-12),x:x}))}catch(e){}}return x});
+  if(c&&!S.deskLive){fresh.then(function(x){if(S.screen==='desk'){S.deskLive=true;preload('apiDesk',x);desk();S.deskLive=false}}).catch(function(){});return Promise.resolve([c.x.board,c.x.dash,c.x.dc])}
+  return fresh.then(function(x){return [x.board,x.dash,x.dc]})};
+
+/* Project: stage ane quote ek sathe mangavo (pehla ek pachhi biju nahi), click thata j "Opening" dekhay. */
+openQuote=function(no,ver){var same=S.screen==='project'&&S.cur&&S.cur.quote&&S.cur.quote.quoteNo===no;
+  if(!same){S.screen='project';S.cur=null;$('app').innerHTML='<div class="em">Opening '+esc(no)+'…</div>';window.scrollTo(0,0)}
+  var tk=S.openTk=(S.openTk||0)+1;
+  return Promise.all([call('apiProjectStages',S.token,no).catch(function(){return null}),call('apiGetQuote',S.token,no,ver||'')])
+   .then(function(a){if(tk!==S.openTk)return;showProject(a[1],a[0])}).catch(err)};
+function showProject(d,st){if(st!==undefined){S.stgRaw=st;S.notes=(st&&st.notes)||[];S.stg=st&&st.final?st:null}
+  preload('apiGetQuote',d);openQuote0(d.quote.quoteNo,d.ver);
+  S.lastPre.then(function(){notesBox()})}
+/* Save thaya pachhi: screen pehla j badli, pachhal thi server nu taju data. */
+function refreshProject(no,ver){setTimeout(function(){if(S.screen==='project'&&S.cur&&S.cur.quote.quoteNo===no)openQuote(no,ver)},300)}
+
+/* ---------- Comment / open points ---------- */
+var STAGE_HINT={'Confirm':'e.g. customer wants panels on the south side','Registration':'e.g. PMSG registration no., a document still pending','Fabrication':'e.g. 2 pipes short, send with panel delivery; what was agreed with the customer; note for fabricator settlement','Panel mounting + wiring':'e.g. wooden plank not fitted, earthing pit pending','Meter application':'e.g. application no., documents pending','DGVCL meter':'e.g. meter no., install date','Commissioning':'e.g. generation checked, customer app installed','Material return pickup':'e.g. 1 pipe 80x40 not picked up','Subsidy received':'e.g. amount and date received'};
+function nTime(a){a=String(a||'');return a.length>10?dshort(a.slice(0,10))+' '+a.slice(11,16):dshort(a)}
+function noteRows(L,no,canDone){return L.map(function(n){return '<div class="ni'+(n.open?' op':'')+'"><div><span class="ns">'+esc(n.stage)+'</span> '+esc(n.text)+'<div class="mu">'+esc(n.by||'')+' · '+esc(nTime(n.at))+(n.closedAt?' · done by '+esc(n.closedBy)+' '+esc(nTime(n.closedAt)):'')+'</div></div>'+(n.open&&canDone&&n.id?'<button class="ib p" onclick="event.stopPropagation();closeNote(\''+esc(no)+'\',\''+esc(n.id)+'\')">Done</button>':'')+'</div>'}).join('')}
+/* Aagal na step pehla: khula kaam (lal) ane chhella comment (pila). */
+function notesHtml(N,no,opt){opt=opt||{};N=N||[];var open=N.filter(function(n){return n.open}),oth=N.filter(function(n){return !n.open}),lim=opt.all?99:(opt.lim||3),h='';
+  if(!open.length&&!oth.length&&!opt.add)return '';
+  h+='<div class="nbx"'+(opt.id?' id="'+opt.id+'"':'')+'>';
+  if(open.length)h+='<div class="nop"><b>⚑ Open points ('+open.length+'): do these first</b>'+noteRows(open,no,!opt.noDone)+'</div>';
+  if(oth.length)h+='<div class="ncm"><b>Comments</b>'+noteRows(oth.slice(0,lim),no,false)+(oth.length>lim&&opt.more?'<a href="#" class="nmore" onclick="'+opt.more+';return false">'+(opt.all?'Show less':'View all '+oth.length)+'</a>':'')+'</div>';
+  if(opt.add)h+='<div class="bar" style="margin-top:4px"><button class="cp" onclick="noteForm(\''+esc(no)+'\')">+ Comment</button></div>';
+  return h+'</div>'}
+function notesBox(){var d=S.cur;if(!d||S.screen!=='project')return;var pc=document.querySelector('.pwrap .pc');if(!pc)return;
+  var old=document.getElementById('nbx');if(old)old.remove();
+  var h=notesHtml(S.notes,d.quote.quoteNo,{id:'nbx',add:true,all:S.nAll,more:'S.nAll=!S.nAll;notesBox()'});
+  var b=pc.querySelector('.big1')||pc.querySelector(':scope > .msg')||pc.querySelector(':scope > .chips');
+  if(b)b.insertAdjacentHTML('beforebegin',h);else pc.insertAdjacentHTML('beforeend',h)}
+function stageOpts(pick){var g=S.stg,L=['General'];if(S.cur&&S.cur.quote.status==='FINAL')L.push('Confirm');if(g)L=L.concat(g.names);
+  var def=pick||(g?(g.next[0]||g.last||'General'):'General');if(L.indexOf(def)<0)L.push(def);
+  return L.map(function(n){return '<option'+(n===def?' selected':'')+'>'+esc(n)+'</option>'}).join('')}
+function noteForm(no,pick){modal('<h2>Add comment</h2><div class="mu">'+esc(no)+'</div><label>Stage / about</label><select id="nfs">'+stageOpts(pick)+'</select>'+
+  '<label>Comment</label><textarea id="nft" rows="3" placeholder="'+esc(STAGE_HINT[pick]||'e.g. what the customer said, material short, work left')+'"></textarea>'+
+  '<label class="ck"><input type="checkbox" id="nfa"> Needs action later: stays in red at the top until someone taps Done</label>'+
+  '<div class="bar"><button class="btn w" onclick="saveNote(\''+esc(no)+'\')">Save comment</button></div>')}
+function saveNote(no){var t=v('nft'),sg=v('nfs'),a=$('nfa').checked;if(!t)return toast('Write the comment','e');
+  call('apiAddNote',S.token,no,sg,t,a).then(function(N){closeModal();S.notes=N;toast('Comment saved');notesBox()}).catch(err)}
+function closeNote(no,id){var how=prompt('Done. What was done? (optional)','');if(how===null)return;
+  call('apiCloseNote',S.token,no,id,how).then(function(N){S.notes=N;toast('Marked done');if(S.screen==='project')notesBox();else if(S.screen==='unload'||S.screen==='load')(S.screen==='load'?renderLoad:renderUnload)();var m=document.getElementById('mnb');if(m)m.outerHTML=notesHtml(N,no,{id:'mnb',lim:2})}).catch(err)}
+
+/* ---------- Stage: comment sathe, khula kaam upar dekhay; save thata j screen badlay ---------- */
+function stageLocal(g,sg,dt,nt){g.done=g.done||{};g.done[sg]=dt;(g.log=g.log||[]).push({stage:sg,date:dt,by:S.boot.user.name,note:nt||''});
+  var ci=g.commIndex!==undefined?g.commIndex:g.names.map(function(n){return /commission/i.test(n)}).indexOf(true),nx=[],last='',ld=g.confirmDate||g.confirm||'';
+  g.names.forEach(function(n,i){if(g.done[n]){if(i<=ci||ci<0){last=n;if(g.done[n]>ld)ld=g.done[n]}return}if(g.names.slice(0,ci>=0&&i>ci?ci+1:i).every(function(p){return !!g.done[p]}))nx.push(n)});
+  g.names.forEach(function(n,i){if(ci>=0&&i>ci&&g.done[n]&&g.done[n]>ld)ld=g.done[n]});
+  g.next=nx;g.last=last;g.lastDate=ld;g.closed=g.names.every(function(n){return !!g.done[n]});return g}
+stageForm=function(no,pick){var open1=function(st,N){if(!st.next.length)return toast('All stages complete.');
+   var td=new Date(Date.now()+5.5*3600e3).toISOString().slice(0,10),p0=pick&&st.next.indexOf(pick)>=0?pick:st.next[0];
+   modal('<h2>Mark stage complete</h2><div class="mu">'+esc(no)+'</div>'+notesHtml(N,no,{id:'mnb',lim:2})+
+    '<label>Stage completed</label><select id="sgn" onchange="$(\'sgo\').placeholder=STAGE_HINT[this.value]||\'\'">'+st.next.map(function(n){return '<option'+(n===p0?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'+
+    '<label>Date</label><input type="date" id="sgd" value="'+td+'" max="'+td+'">'+
+    '<label>Comment for this stage (optional)</label><textarea id="sgo" rows="2" placeholder="'+esc(STAGE_HINT[p0]||'')+'"></textarea>'+
+    '<label class="ck"><input type="checkbox" id="sga"> Needs action later: stays in red at the top until someone taps Done</label>'+
+    '<div class="mu" style="margin-top:6px">Fabrication needs the structure challan, Panel mounting needs the panel/inverter challan, Commissioning needs all material delivered.</div>'+
+    '<div class="bar"><button class="btn w" id="sgb" onclick="saveStage(\''+esc(no)+'\')">Save</button></div>')};
+  if(S.stg&&S.cur&&S.cur.quote.quoteNo===no)return open1(S.stg,S.notes);
+  call('apiProjectStages',S.token,no).then(function(st){open1(st,st.notes)}).catch(err)};
+saveStage=function(no){var sg=v('sgn'),dt=v('sgd'),nt=v('sgo'),ac=$('sga')&&$('sga').checked;if(ac&&!nt)return toast('Write the comment for the action','e');
+  var bd=S.board,bt=$('sgb');if(bt){bt.textContent='Saving…';}
+  call('apiSetStage',S.token,no,sg,dt,nt,ac).then(function(){closeModal();toast(sg+' marked complete');
+   if(nt)S.notes=[{id:'',stage:sg,text:nt,action:ac,open:ac,by:S.boot.user.name,at:dt}].concat(S.notes||[]);
+   if(S.screen==='project'&&S.cur&&S.cur.quote.quoteNo===no&&S.stg){stageLocal(S.stg,sg,dt,nt);S.cur.quote=S.cur.quote;showProject(S.cur);refreshProject(no)}
+   else if(S.screen==='site'&&bd){var x=bd.rows.filter(function(r){return r.q===no})[0];if(x&&x.names){stageLocal(x,sg,dt,nt);x.stage=x.last||'Confirm';x.stageDate=x.lastDate;x.wait=0;if(ac){x.openNotes=(x.openNotes||0)+1;x.openNote=nt}}
+     S.board=bd;S.boardAt=Date.now();site();setTimeout(function(){S.boardAt=0;if(S.screen==='site')loadBoard().then(function(){if(S.screen==='site')site()}).catch(function(){})},400)}
+   else if(S.screen==='project')openQuote(no);else go(S.screen)}).catch(function(e){if(bt)bt.textContent='Save';err(e)})};
+
+/* ---------- Confirm: comment + tarat Order dekhay ---------- */
+var termsForm5=termsForm;
+termsForm=function(no,ver){termsForm5(no,ver);if(!ver)return;var tn=$('tn');if(!tn)return;
+  var w=document.createElement('div');w.innerHTML='<label>Comment at confirm (optional)</label><textarea id="tcm" rows="2" placeholder="'+esc(STAGE_HINT.Confirm)+'"></textarea><label class="ck"><input type="checkbox" id="tca"> Needs action later: stays in red at the top until someone taps Done</label>';
+  var bar=tn.parentNode.querySelector('.bar');if(bar)bar.parentNode.insertBefore(w,bar);else tn.parentNode.appendChild(w)};
+var saveTerms5=saveTerms;
+saveTerms=function(no,ver){if(!ver)return saveTerms5(no,ver);
+  var t={adv:v('ta'),mid:v('tm'),fin:v('tf'),note:v('tn'),mode:v('tmode'),cash:v('tcash')},cm=v('tcm'),ca=$('tca')&&$('tca').checked;
+  if(Number(t.adv)+Number(t.mid)+Number(t.fin)!==100)return toast('Total must be 100%','e');
+  if(!t.mode)return toast('Select how the customer will pay (Bank / Cash / Loan / Mix)','e');
+  if(t.mode==='MIX'&&!(Number(t.cash)>0))return toast('For Mix, enter the cash amount ₹','e');
+  if(ca&&!cm)return toast('Write the comment for the action','e');
+  call('apiSetFinal',S.token,no,ver,false,t).then(function(r){closeModal();toast(r==='APPROVAL'?'Sent to admin for approval':'Order confirmed');
+   var d=S.cur,same=S.screen==='project'&&d&&d.quote.quoteNo===no;
+   var after=function(){if(same)refreshProject(no,ver);else if(S.screen==='project')openQuote(no,ver)};
+   if(same){if(r==='APPROVAL'){d.quote.status='APPROVAL';d.quote.pendingVer=ver}else{d.quote.status='FINAL';d.quote.finalVer=String(ver);d.terms={adv:Number(t.adv),mid:Number(t.mid),fin:Number(t.fin),note:t.note,mode:t.mode,cash:Number(t.cash)||0};
+     if(d.stage)d.stage.now='Advance payment';
+     var raw=S.stgRaw;if(raw&&raw.names){var td=new Date(Date.now()+5.5*3600e3).toISOString().slice(0,10);S.stg=JSON.parse(JSON.stringify(raw));S.stg.final=true;S.stg.confirmDate=td;S.stg.lastDate=td;S.stg.done=S.stg.done||{};S.stg.log=S.stg.log||[];S.stg.canEdit=['ADMIN','STORE','SALES'].indexOf(role())>=0;stageLocal2(S.stg)}}
+     if(cm)S.notes=[{id:'',stage:'Confirm',text:cm,action:ca,open:ca,by:S.boot.user.name,at:''}].concat(S.notes||[]);
+     S.ptab='quote';showProject(d)}
+   if(cm)call('apiAddNote',S.token,no,'Confirm',cm,ca).then(function(N){if(S.cur&&S.cur.quote.quoteNo===no)S.notes=N;after()}).catch(function(e){err(e);after()});else after()}).catch(err)};
+function stageLocal2(g){var ci=g.commIndex,nx=[];g.names.forEach(function(n,i){if(g.done[n])return;if(g.names.slice(0,ci>=0&&i>ci?ci+1:i).every(function(p){return !!g.done[p]}))nx.push(n)});g.next=nx}
+
+/* ---------- Payment: save thata j dekhay ---------- */
+savePay=function(no){var p={date:v('pd'),amount:v('pa'),mode:v('pm'),ref:v('pr'),note:v('pn')};
+  call('apiAddPayment',S.token,no,p).then(function(r){closeModal();toast('Payment saved'+(r&&r.msg?'. '+r.msg:''));
+   var d=S.cur;if(S.screen==='project'&&d&&d.quote.quoteNo===no){d.payments=[{date:p.date,amount:String(p.amount),mode:p.mode,ref:p.ref}].concat(d.payments||[]);if(d.paid!==null&&d.paid!==undefined)d.paid=Number(d.paid||0)+Number(p.amount||0);if(r&&r.status)d.quote.status=r.status;S.ptab='pay';showProject(d);refreshProject(no)}
+   else if(S.screen==='acc')accounts();else openQuote(no)}).catch(err)};
+
+/* ---------- Challan: banavta pehla khula kaam dekhay, note ma "action" ---------- */
+POST.apiChallanDraft=function(d){var no=d&&d.quote&&d.quote.quoteNo;if(!no)return;var cn=$('cnote');
+  if(cn&&!$('cna'))cn.insertAdjacentHTML('afterend','<label class="ck"><input type="checkbox" id="cna"> Needs action later: stays in red until someone taps Done</label>');
+  var put=function(N){var c1=document.querySelector('#app .card');if(!c1||document.getElementById('cnb'))return;var h=notesHtml(N,no,{id:'cnb',lim:3});if(h)c1.insertAdjacentHTML('afterend',h)};
+  if(S.cur&&S.cur.quote.quoteNo===no&&S.notes)put(S.notes);else call('apiProjectStages',S.token,no).then(function(st){put(st.notes)}).catch(function(){})};
+makeChallan=function(){var d=S.cd,issue=d.lines.map(function(l,i){var c=$('ck'+i);return {key:l.key,sku:l.sku,qty:c&&c.checked?v('iq'+i):0,reason:c?v('ir'+i):''}});
+  var n=issue.filter(function(x){return Number(x.qty)>0}).length+S.extras.length;if(!n){toast('No item selected','e');return}
+  var nt=v('cnote'),ac=$('cna')&&$('cna').checked;if(ac&&!nt)return toast('Write the note for the action','e');
+  if(!confirm('Delivery '+(d.deliveries.length+1)+': create challan? '+n+' items, date = today.'))return;
+  call('apiCreateChallan',S.token,d.quote.quoteNo,issue,S.extras.map(function(x){return {sku:x.sku,qty:x.qty,reason:x.reason}}),{vehicle:v('cveh'),site:v('csite'),note:nt,map:v('cmap'),includeWires:!!d.includeWires,payOverride:$('povr')?$('povr').checked:false,payReason:v('preason')})
+   .then(function(no){toast('Challan '+no+' created');if(ac)call('apiAddNote',S.token,d.quote.quoteNo,'Challan '+no,nt,true).catch(err);challanPrint(no)}).catch(err)};
+
+/* ---------- Challan: loading check (box ma muko) ane unloading check (box ek tick, ochhu hoy to Short) ---------- */
+POST.apiChallanHtml=function(d){var bar=document.querySelector('#app .bar.noprint');if(!bar||!d||!d.no||$('lub'))return;var r=role(),no=d.no,a='\''+esc(no)+'\'';
+  bar.insertAdjacentHTML('afterend','<div class="cqbox noprint" id="lub"><b>Loading and unloading check</b><div class="mu" id="lus">Checking…</div><div class="bar">'+((r==='ADMIN'||r==='STORE')?'<button class="btn o" onclick="loadCheck('+a+')">Loading check (boxes)</button>':'')+((r==='ADMIN'||r==='STORE'||r==='SALES')?'<button class="btn o" onclick="unloadCheck('+a+')">Unloading check (at site)</button>':'')+'</div></div>');
+  call('apiChallanCheck',S.token,no).then(function(c){var s=$('lus');if(!s)return;var L=c.lines,ld=L.filter(function(l){return l.loaded}).length,ul=L.filter(function(l){return l.unloaded}).length,sh=L.filter(function(l){return l.shortQty>0}),bx=boxSum(L).length;
+   s.innerHTML=(c.loadAt?'Loaded: '+ld+'/'+L.length+' lines'+(bx?', '+bx+' boxes':'')+' · '+esc(c.loadBy)+' '+esc(nTime(c.loadAt)):'Loading not checked yet')+'<br>'+(c.unloadAt?'Unloaded: '+ul+'/'+L.length+' lines · '+esc(c.unloadBy)+' '+esc(nTime(c.unloadAt))+(sh.length?' · <b style="color:var(--red)">'+sh.length+' short</b>':''):'Unloading not checked yet')}).catch(function(){var s=$('lus');if(s)s.textContent=''})};
+function boxSum(L){var m={},o=[];L.forEach(function(l){if(!l.box)return;if(!m[l.box]){m[l.box]={box:l.box,lines:[]};o.push(m[l.box])}m[l.box].lines.push(l)});return o}
+function nextBox(L){var n=0;L.forEach(function(l){var x=/^B(\d+)$/.exec(l.box||'');if(x)n=Math.max(n,Number(x[1]))});return 'B'+(n+1)}
+function lineTxt(l){return '<b>'+esc(l.item)+'</b><div class="mu">'+esc(l.sku||'')+' · '+nf(l.qty)+' '+esc(l.unit)+'</div>'}
+function loadCheck(no){pushBack(function(){challanPrint(no)});S.screen='load';hdr('Loading check',true);$('app').innerHTML='<div class="em">Loading…</div>';
+  call('apiChallanCheck',S.token,no).then(function(c){S.lc=c;S.lcSel={};S.notes=c.notes;renderLoad();window.scrollTo(0,0)}).catch(err)}
+function renderLoad(){var c=S.lc,L=c.lines,B=boxSum(L),loose=L.filter(function(l){return !l.box}),ld=L.filter(function(l){return l.loaded}).length,sel=Object.keys(S.lcSel).filter(function(k){return S.lcSel[k]}).length;
+  var row=function(l){return '<div class="lr'+(l.loaded?' ok':'')+'"><input type="checkbox" '+(S.lcSel[l.line]?'checked':'')+' onchange="S.lcSel['+l.line+']=this.checked;renderLoad()"><div class="lt">'+lineTxt(l)+'</div><button class="ib'+(l.loaded?' p':'')+'" onclick="lcTog('+l.line+')">'+(l.loaded?'✓ Loaded':'Load')+'</button></div>'};
+  var h='<div class="cqbox"><b>'+esc(c.no)+' · '+esc(c.customer)+'</b><div class="mu">'+ld+' of '+L.length+' lines loaded'+(B.length?' · '+B.length+' boxes':'')+'. Tick items, then "Put in a new box". At the site, the box is ticked once.</div></div>'+notesHtml(S.notes,c.quoteNo,{lim:2});
+  h+='<div class="bar sticky"><button class="btn o s" '+(sel?'':'disabled')+' onclick="lcBox()">Put '+sel+' in new box '+nextBox(L)+'</button><button class="btn o s" '+(sel?'':'disabled')+' onclick="lcLoose()">Take out of box</button><button class="btn o s" onclick="lcAll()">All loaded</button></div>';
+  B.forEach(function(b){var all=b.lines.every(function(l){return l.loaded});h+='<div class="bxc"><div class="bxh"><b>Box '+esc(b.box)+'</b> · '+b.lines.length+' items<button class="ib'+(all?' p':'')+'" onclick="lcBoxTog(\''+esc(b.box)+'\')">'+(all?'✓ Box loaded':'Load box')+'</button></div>'+b.lines.map(row).join('')+'</div>'});
+  if(loose.length)h+='<div class="bxc"><div class="bxh"><b>Loose items</b> · '+loose.length+'</div>'+loose.map(row).join('')+'</div>';
+  h+='<div class="bar"><button class="btn w" id="lcs" onclick="lcSave()">Save loading</button></div>';
+  $('app').innerHTML=h}
+function lcTog(ln){S.lc.lines.forEach(function(l){if(l.line===ln)l.loaded=!l.loaded});renderLoad()}
+function lcAll(){S.lc.lines.forEach(function(l){l.loaded=true});renderLoad()}
+function lcBox(){var b=nextBox(S.lc.lines);S.lc.lines.forEach(function(l){if(S.lcSel[l.line])l.box=b});S.lcSel={};renderLoad();toast('Box '+b+' made')}
+function lcLoose(){S.lc.lines.forEach(function(l){if(S.lcSel[l.line])l.box=''});S.lcSel={};renderLoad()}
+function lcBoxTog(b){var L=S.lc.lines.filter(function(l){return l.box===b}),on=!L.every(function(l){return l.loaded});L.forEach(function(l){l.loaded=on});renderLoad()}
+function lcSave(){var c=S.lc,boxes={},loaded=[];c.lines.forEach(function(l){if(l.box)boxes[l.line]=l.box;if(l.loaded)loaded.push(l.line)});var bt=$('lcs');if(bt)bt.textContent='Saving…';
+  call('apiSaveLoading',S.token,c.no,{boxes:boxes,loaded:loaded}).then(function(r){toast('Loading saved: '+loaded.length+'/'+c.lines.length+' lines');S.lc=r;challanPrint(c.no)}).catch(function(e){if(bt)bt.textContent='Save loading';err(e)})}
+function unloadCheck(no){pushBack(function(){challanPrint(no)});S.screen='unload';hdr('Unloading check',true);$('app').innerHTML='<div class="em">Loading…</div>';
+  call('apiChallanCheck',S.token,no).then(function(c){S.uc=c;S.notes=c.notes;S.ucNote=c.unloadNote||'';renderUnload();window.scrollTo(0,0)}).catch(err)}
+function renderUnload(){var c=S.uc,L=c.lines,B=boxSum(L),loose=L.filter(function(l){return !l.box}),got=L.filter(function(l){return l.unloaded||l.shortQty>0}).length,sh=L.filter(function(l){return l.shortQty>0});
+  var lr=function(l){return '<div class="lr'+(l.shortQty>0?' bad':l.unloaded?' ok':'')+'"><div class="lt">'+lineTxt(l)+(l.shortQty>0?'<div style="color:var(--red)"><b>Short '+nf(l.shortQty)+' '+esc(l.unit)+'</b>'+(l.shortNote?' · '+esc(l.shortNote):'')+'</div>':'')+'</div>'+(l.box?'':'<button class="ib'+(l.unloaded?' p':'')+'" onclick="ucTog('+l.line+')">'+(l.unloaded?'✓ Received':'Received')+'</button>')+'<button class="ib" onclick="ucShort('+l.line+')">Short</button></div>'};
+  var h='<div class="cqbox"><b>'+esc(c.no)+' · '+esc(c.customer)+'</b><div class="mu">'+got+' of '+L.length+' lines received'+(sh.length?' · <b style="color:var(--red)">'+sh.length+' short</b>':'')+(c.loadAt?'':' · loading was not checked')+'. Tick each box once. If something is missing in a box, tap Short on that item.</div></div>'+notesHtml(S.notes,c.quoteNo,{lim:2});
+  h+='<div class="bar sticky"><button class="btn o s" onclick="ucAll()">All received</button></div>';
+  B.forEach(function(b){var ok=b.lines.every(function(l){return l.unloaded||l.shortQty>0}),ns=b.lines.filter(function(l){return l.shortQty>0}).length;
+   h+='<div class="bxc'+(ns?' bad':ok?' ok':'')+'"><div class="bxh"><b>Box '+esc(b.box)+'</b> · '+b.lines.length+' items'+(ns?' · <span style="color:var(--red)">'+ns+' short</span>':'')+'<button class="ib'+(ok?' p':'')+'" onclick="ucBoxTog(\''+esc(b.box)+'\')">'+(ok?'✓ Box received':'Box received')+'</button></div>'+b.lines.map(lr).join('')+'</div>'});
+  if(loose.length)h+='<div class="bxc"><div class="bxh"><b>Loose items</b> · '+loose.length+'</div>'+loose.map(lr).join('')+'</div>';
+  h+='<div class="card"><label>Delivery comment (optional)</label><textarea id="ucn" rows="2" placeholder="e.g. customer asked to lift material to the terrace; kept in parking" oninput="S.ucNote=this.value">'+esc(S.ucNote||'')+'</textarea><label class="ck"><input type="checkbox" id="uca"> Needs action later: stays in red until someone taps Done</label><div class="mu">Each short item becomes a red open point, so it goes with the next delivery.</div>'+
+   '<div class="bar"><button class="btn w" id="ucs" onclick="ucSave()">Save unloading</button></div></div>';
+  $('app').innerHTML=h}
+function ucTog(ln){S.uc.lines.forEach(function(l){if(l.line===ln)l.unloaded=!l.unloaded});renderUnload()}
+function ucAll(){S.uc.lines.forEach(function(l){l.unloaded=true});renderUnload()}
+function ucBoxTog(b){var L=S.uc.lines.filter(function(l){return l.box===b}),on=!L.every(function(l){return l.unloaded||l.shortQty>0});L.forEach(function(l){l.unloaded=on});renderUnload()}
+function ucShort(ln){var l=S.uc.lines.filter(function(x){return x.line===ln})[0];if(!l)return;
+  modal('<h2>Short: '+esc(l.item)+'</h2><div class="mu">Sent '+nf(l.qty)+' '+esc(l.unit)+(l.box?' in box '+esc(l.box):'')+'</div><label>How many are missing?</label><input id="usq" type="number" inputmode="decimal" step="any" value="'+(l.shortQty||'')+'"><label>Note (optional)</label><input id="usn" value="'+esc(l.shortNote||'')+'" placeholder="e.g. not in box, broken">'+
+   '<div class="bar"><button class="btn w" onclick="ucShortOk('+ln+')">Save short</button>'+(l.shortQty?'<button class="btn o" onclick="ucShortOk('+ln+',true)">Remove short</button>':'')+'</div>')}
+function ucShortOk(ln,clear){var q=clear?0:Number(v('usq')),l=S.uc.lines.filter(function(x){return x.line===ln})[0];
+  if(!clear&&(!(q>0)||q>l.qty))return toast('Short qty must be between 1 and '+nf(l.qty),'e');
+  l.shortQty=q;l.shortNote=clear?'':v('usn');if(!clear)l.unloaded=true;closeModal();renderUnload()}
+function ucSave(){var c=S.uc,got=[],sh=[];c.lines.forEach(function(l){if(l.unloaded)got.push(l.line);if(l.shortQty>0)sh.push({line:l.line,qty:l.shortQty,note:l.shortNote||''})});
+  var nt=v('ucn'),ac=$('uca')&&$('uca').checked;if(ac&&!nt)return toast('Write the comment for the action','e');var bt=$('ucs');if(bt)bt.textContent='Saving…';
+  call('apiSaveUnloading',S.token,c.no,{unloaded:got,shorts:sh,note:nt,action:ac}).then(function(r){toast('Unloading saved'+(sh.length?': '+sh.length+' short, added to open points':''));S.notes=r.notes;challanPrint(c.no)}).catch(function(e){if(bt)bt.textContent='Save unloading';err(e)})}
+
+/* ---------- Site tab / desk: khulla kaam dekhay ---------- */
+function opnHtml(x){return x&&x.openNotes?'<div class="opn">⚑ '+x.openNotes+' open: '+esc(x.openNote||'')+'</div>':''}
+var stageDots5=stageDots;stageDots=function(x){return opnHtml(x)+stageDots5(x)};
+var siteMini5=siteMini;siteMini=function(r){var h=siteMini5(r);return r&&r.openNotes?h.replace(/<\/div>$/,opnHtml(r)+'</div>'):h};
+
 /* DEMO mode (?demo=1): khota data, kai save nathi thatu. Fakt design jova mate. */
 (function(){if(!/[?&]demo=1/.test(location.search))return;
 var Q1='NE/RES/26-27/101',Q2='NE/RES/26-27/102',Q3='NE/RES/26-27/103',Q4='NE/RES/26-27/104';
@@ -1197,7 +1396,7 @@ var g0=window.google;window.google={script:{get run(){var base=g0.script.run;var
 (function(){if(!/[?&]demo=1/.test(location.search))return;
 var PAN=[{id:'Adani 620W DCR',brand:'Adani',type:'DCR',wp:620,frame:30,perW:25,active:'YES'},{id:'Waaree 545W DCR',brand:'Waaree',type:'DCR',wp:545,frame:30,perW:22.5,active:'YES'}];
 var INV=[{id:'Deye 3 kW',group:'Deye',phase:'1-Phase'},{id:'Deye 4 kW',group:'Deye',phase:'1-Phase'},{id:'SolarEdge 3 kW',group:'SolarEdge',phase:'1-Phase'}];
-function price(inp){var p=PAN.filter(function(x){return x.id===inp.panelId})[0]||PAN[0],n=Number(inp.panels)||0,kw=Math.round(n*p.wp/10)/100,prem=inp.package==='Premium',lab=prem||kw<3?1200:900;
+function price(inp){var p=PAN.filter(function(x){return x.id===inp.panelId})[0]||PAN[0],n=Number(inp.panels)||0,kw=Math.round(n*p.wp/10)/100,prem=inp.package==='Premium',lab=prem||kw<3?1200:1000;
  var L=[{section:'Panel',item:p.id,key:p.id,qty:n,unit:'Nos',rate:Math.round(p.perW*p.wp),amount:n*Math.round(p.perW*p.wp),material:true,sku:'NE-0001'},
   {section:'Labour and overhead',item:'Fabrication labour',key:'Fabrication Labour '+(prem?'Premium':'Standard'),qty:kw,unit:'kW',rate:lab,amount:Math.round(kw*lab),material:false},
   {section:'Labour and overhead',item:'Wiring labour',key:'Wiring Labour '+(prem?'Premium':'Standard'),qty:kw,unit:'kW',rate:lab,amount:Math.round(kw*lab),material:false}];
@@ -1213,6 +1412,39 @@ var g0=window.google;window.google={script:{get run(){var base=g0.script.run;var
    run('apiBoard',[tok,fy],function(bd){run('apiDashboard',[tok,mon],function(d){run('apiDataCheck',[tok],function(dc){t._s&&t._s({board:bd,dash:d,dc:dc})})})})};
   if(p==='apiBoot')return function(){var o=base.withSuccessHandler(function(b){b.panels=PAN;b.inverters=INV;b.optimizers=['S1400'];b.baseRates={steelKg:78};t._s&&t._s(b)}).withFailureHandler(t._f);return o.apiBoot.apply(o,arguments)};
   var o=base.withSuccessHandler(t._s).withFailureHandler(t._f);return o[p]}})}}};
+})();
+
+/* DEMO v2.5: comment, stage, confirm, payment, loading / unloading demo ma chale (fakt aa screen par, kai save nathi). */
+(function(){if(!/[?&]demo=1/.test(location.search))return;
+var NOTES={'NE/RES/26-27/102':[{id:'N1',stage:'Fabrication',text:'2 pipes 80x40 short, send with panel delivery',action:true,open:true,by:'Ajay',at:'2026-12-14 17:10'},{id:'',stage:'Registration',text:'PMSG portal done',action:false,open:false,by:'Ajay',at:'2026-12-12 11:00'},{id:'',stage:'Challan DC/RES/26-27/007',text:'Customer asked to lift material to the terrace',action:false,open:false,by:'Tarun',at:'2026-12-13 10:00'}]};
+var LINES=[['NE-0003','Steel Pipe 80x40',3,'Nos','Structure'],['NE-0004','Steel Pipe 60x40',2,'Nos','Structure'],['NE-0005','Base Plate 5x5',6,'Nos','Structure'],['NE-0006','SS Khilla',24,'Nos','Hardware'],['NE-0007','Mid Clamp',8,'Nos','Hardware'],['NE-0008','End Clamp 30mm',8,'Nos','Hardware'],['NE-0009','MC4 Connector pair',3,'Pair','Electrical'],['NE-0010','ACDB 1Ph Standard',1,'Nos','Electrical'],['NE-0011','DCDB 1 in 1 out',1,'Nos','Electrical'],['NE-0012','Earthing kit',1,'Nos','Earthing'],['NE-0013','LA',1,'Nos','Earthing'],['NE-0014','Cable tie',50,'Nos','Hardware']];
+var CH={no:'DC/RES/26-27/007',quoteNo:'NE/RES/26-27/102',customer:'Mahesh Joshi',date:'2026-12-29',site:'Demo society, Vesu',vehicle:'GJ05 AB 1234',note:'',loadBy:'',loadAt:'',unloadBy:'',unloadAt:'',unloadNote:'',canLoad:true,
+ lines:LINES.map(function(x,i){return {line:i+1,sku:x[0],item:x[1],qty:x[2],unit:x[3],cat:x[4],box:'',loaded:false,unloaded:false,shortQty:0,shortNote:''}})};
+var now=function(){return new Date(Date.now()+5.5*3600e3).toISOString().slice(0,16).replace('T',' ')},me='Demo',nid=10;
+var N=function(no){return NOTES[no]=NOTES[no]||[]};
+var add=function(no,stage,text,act){N(no).unshift({id:act?'N'+(++nid):'',stage:stage,text:text,action:!!act,open:!!act,by:me,at:now()})};
+var chHtml=function(){var c=CH;return '<div class="cq" style="background:#fff;padding:12px"><b>DELIVERY CHALLAN '+c.no+'</b> (demo)<table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><th>#</th><th>Item</th><th>Qty</th><th>Box</th><th>Loaded</th><th>Unloaded</th></tr>'+c.lines.map(function(l){return '<tr><td>'+l.line+'</td><td>'+l.item+'</td><td>'+l.qty+' '+l.unit+'</td><td>'+(l.box||'')+'</td><td>'+(l.loaded?'✓':'')+'</td><td>'+(l.shortQty?'<b style="color:#c0392b">Short '+l.shortQty+'</b>':l.unloaded?'✓':'')+'</td></tr>'}).join('')+'</table></div>'};
+var g0=window.google;window.google={script:{get run(){var base=g0.script.run;var r={_s:null,_f:null,withSuccessHandler:function(f){this._s=f;return this},withFailureHandler:function(f){this._f=f;return this}};
+ return new Proxy(r,{get:function(t,p){if(p in t)return t[p];
+  var ok=function(fn){return function(){var a=arguments;setTimeout(function(){try{var x=fn.apply(null,a);t._s&&t._s(JSON.parse(JSON.stringify(x===undefined?'OK':x)))}catch(e){t._f&&t._f(e)}},250)}};
+  var M={
+   apiProjectStages:function(tok,no){var o=JSON.parse(JSON.stringify(PSD));o.notes=N(no);if(no!=='NE/RES/26-27/102'){o.final=false;o.done={};o.next=[o.names[0]];o.last='';o.log=[]}return o},
+   apiAddNote:function(tok,no,stage,text,act){if(!String(text||'').trim())throw new Error('Write the comment.');add(no,stage,text,act);return N(no)},
+   apiCloseNote:function(tok,no,id,how){N(no).forEach(function(n){if(n.id===id&&n.open){n.open=false;n.closedBy=me+(how?': '+how:'');n.closedAt=now()}});return N(no)},
+   apiSetStage:function(tok,no,stage,date,note,act){if(PSD.done[stage])throw new Error(stage+' is already marked complete.');PSD.done[stage]=date;PSD.log.push({stage:stage,date:date,by:me,note:note||''});if(note)add(no,stage,note,act);stageLocal(PSD,stage,date,note);PSD.log.pop();return 'OK'},
+   apiSetFinal:function(){return 'OK'},
+   apiAddPayment:function(){return {id:'P1',status:'FINAL',msg:''}},
+   apiChallanHtml:function(tok,no){return {html:chHtml(),no:CH.no,file:null}},
+   apiChallanCheck:function(){var o=JSON.parse(JSON.stringify(CH));o.notes=N(CH.quoteNo);return o},
+   apiSaveLoading:function(tok,no,d){CH.lines.forEach(function(l){l.box=d.boxes[l.line]||'';l.loaded=d.loaded.indexOf(l.line)>=0});CH.loadBy=me;CH.loadAt=now();return M.apiChallanCheck()},
+   apiSaveUnloading:function(tok,no,d){var sh={};(d.shorts||[]).forEach(function(s){sh[s.line]=s});CH.lines.forEach(function(l){var s=sh[l.line];if(s&&s.qty!==l.shortQty)add(CH.quoteNo,'Challan '+CH.no+' unloading','Short at unloading: '+l.item+' '+s.qty+' '+l.unit+(s.note?' ('+s.note+')':'')+'. Send with the next delivery or check the godown.',true);l.shortQty=s?s.qty:0;l.shortNote=s?s.note:'';l.unloaded=d.unloaded.indexOf(l.line)>=0||!!s});
+    CH.unloadBy=me;CH.unloadAt=now();CH.unloadNote=d.note||'';if(d.note)add(CH.quoteNo,'Challan '+CH.no+' unloading',d.note,d.action);return M.apiChallanCheck()},
+   apiListChallans:function(){return [{no:CH.no,date:CH.date,status:'PARTIAL',loaded:!!CH.loadAt,unloaded:!!CH.unloadAt}]}};
+  if(M[p])return ok(M[p]);
+  if(p==='apiBoard')return function(){var o=base.withSuccessHandler(function(b){b.rows.forEach(function(x){var L=N(x.q).filter(function(n){return n.open});if(L.length){x.openNotes=L.length;x.openNote=L[L.length-1].text}});t._s&&t._s(b)}).withFailureHandler(t._f);return o.apiBoard.apply(o,arguments)};
+  var o=base.withSuccessHandler(t._s).withFailureHandler(t._f);return o[p]}})}}};
+var L8=['Registration','Fabrication','Panel mounting + wiring','Meter application','DGVCL meter','Commissioning','Material return pickup','Subsidy received'];
+var PSD={final:true,names:L8,done:{'Registration':'2026-12-12','Fabrication':'2026-12-14'},next:['Panel mounting + wiring'],last:'Fabrication',lastDate:'2026-12-14',confirmDate:'2026-12-08',closed:false,commIndex:5,canEdit:true,canUndo:true,log:[{stage:'Registration',date:'2026-12-12',by:'Ajay',note:'PMSG portal done'},{stage:'Fabrication',date:'2026-12-14',by:'Ajay',note:''}]};
 })();
 
 start();
